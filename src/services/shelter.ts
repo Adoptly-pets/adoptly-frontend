@@ -47,3 +47,14 @@ export const getMyShelter = async (): Promise<ShelterResponse | null> => {
     throw error;
   }
 };
+
+export const updateShelterProfile = async (
+  slug: string,
+  request: CreateShelterRequest
+): Promise<ShelterResponse> => {
+  const response = await apiClient.put<ShelterResponse>(
+    `/shelters/${slug}`,
+    request
+  );
+  return response.data;
+};

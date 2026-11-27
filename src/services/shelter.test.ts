@@ -1,6 +1,7 @@
 import {
   createShelterProfile,
   getMyShelter,
+  updateShelterProfile,
   uploadShelterLogo,
   type CreateShelterRequest,
   type ShelterResponse,
@@ -160,5 +161,41 @@ describe('getMyShelter', () => {
     mockedGet.mockRejectedValueOnce(error);
 
     await expect(getMyShelter()).rejects.toEqual(error);
+  });
+});
+
+describe('updateShelterProfile', () => {
+  const updatedShelter: ShelterResponse = {
+    ...request,
+    id: 7,
+    slug: 'happy-paws',
+    status: 'PENDING',
+    photoUrl: null,
+  };
+
+  beforeEach(() => {
+    mockedPut.mockReset();
+    mockedPut.mockResolvedValue({ data: updatedShelter });
+  });
+
+  test('puts the request to the shelter URL', async () => {
+    await updateShelterProfile('happy-paws', request);
+
+    expect(mockedPut).toHaveBeenCalledTimes(1);
+    expect(mockedPut).toHaveBeenCalledWith('/shelters/happy-paws', request);
+  });
+
+  test('returns the updated shelter', async () => {
+    expect(await updateShelterProfile('happy-paws', request)).toEqual(
+      updatedShelter
+    );
+  });
+
+  test('propagates errors from apiClient', async () => {
+    mockedPut.mockRejectedValueOnce(apiError);
+
+    await expect(updateShelterProfile('happy-paws', request)).rejects.toEqual(
+      apiError
+    );
   });
 });
