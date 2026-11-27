@@ -37,7 +37,7 @@ export const toCreateShelterRequest = (
   data: ShelterProfileFormValues
 ): CreateShelterRequest => ({
   name: data.name,
-  edrpou: data.edrpou?.trim() || undefined,
+  edrpou: data.edrpou?.trim() ?? '',
   region: regions.find(r => regionSlug(r) === data.region)?.uk ?? data.region,
   city: data.settlement,
   address: data.address,
@@ -46,7 +46,7 @@ export const toCreateShelterRequest = (
     url: data[field]?.trim() ?? '',
   })),
   contactFirstName: data.firstName,
-  contactLastName: data.lastName?.trim() || undefined,
+  contactLastName: data.lastName?.trim() ?? '',
   contactPhone: normalizePhone(data.phone),
 });
 

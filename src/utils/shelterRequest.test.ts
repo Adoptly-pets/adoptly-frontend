@@ -73,16 +73,15 @@ describe('toCreateShelterRequest', () => {
     ]);
   });
 
-  test('leaves out empty optional fields', () => {
+  test('sends empty optional fields as ""', () => {
     const request = toCreateShelterRequest({
       ...formData,
-      edrpou: '',
+      edrpou: undefined,
       lastName: ' ',
     });
 
-    // undefined fields are dropped from the JSON body
-    expect(request.edrpou).toBeUndefined();
-    expect(request.contactLastName).toBeUndefined();
+    expect(request.edrpou).toBe('');
+    expect(request.contactLastName).toBe('');
   });
 });
 
