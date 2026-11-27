@@ -253,12 +253,7 @@ describe('ShelterProfileForm', () => {
       city: 'Київ',
       address: 'вул. Шевченка, 1',
       description: 'Притулок у Києві',
-      socialLinks: [
-        { url: 'https://happypaws.ua' },
-        { url: '' },
-        { url: '' },
-        { url: '' },
-      ],
+      socialLinks: [{ url: 'https://happypaws.ua' }],
       contactFirstName: 'Марія',
       contactLastName: '',
       contactPhone: '+380671234567',

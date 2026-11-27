@@ -42,9 +42,9 @@ export const toCreateShelterRequest = (
   city: data.settlement,
   address: data.address,
   description: data.description,
-  socialLinks: PUBLIC_PAGE_FIELDS.map(field => ({
-    url: data[field]?.trim() ?? '',
-  })),
+  socialLinks: PUBLIC_PAGE_FIELDS.map(field => data[field]?.trim())
+    .filter(url => !!url)
+    .map(url => ({ url: url! })),
   contactFirstName: data.firstName,
   contactLastName: data.lastName?.trim() ?? '',
   contactPhone: normalizePhone(data.phone),

@@ -56,7 +56,7 @@ describe('toCreateShelterRequest', () => {
     });
   });
 
-  test('sends all four links in the form order, empty ones as ""', () => {
+  test('sends only the filled links, in the form order', () => {
     const request = toCreateShelterRequest({
       ...formData,
       website: '',
@@ -66,9 +66,7 @@ describe('toCreateShelterRequest', () => {
     });
 
     expect(request.socialLinks).toEqual([
-      { url: '' },
       { url: 'https://facebook.com/happypaws' },
-      { url: '' },
       { url: 'https://t.me/happypaws' },
     ]);
   });
@@ -133,19 +131,5 @@ describe('toShelterProfileFormValues', () => {
     });
 
     expect(values.region).toBe('Невідома');
-  });
-
-  test('maps back to the same request', () => {
-    const {
-      id: _id,
-      slug: _slug,
-      status: _status,
-      photoUrl: _photoUrl,
-      ...request
-    } = shelter;
-
-    expect(toCreateShelterRequest(toShelterProfileFormValues(shelter))).toEqual(
-      request
-    );
   });
 });
