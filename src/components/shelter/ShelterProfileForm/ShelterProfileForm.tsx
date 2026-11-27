@@ -13,6 +13,7 @@ import { useCities } from '../../../hooks/useCities';
 import { Option } from '../../SearchCombobox/SearchCombobox';
 import {
   createShelterProfile,
+  updateShelterProfile,
   uploadShelterLogo,
   type ShelterResponse,
 } from '../../../services/shelter';
@@ -59,7 +60,8 @@ const ShelterProfileForm = (props: ShelterProfileFormProps) => {
     getValues,
     control,
     setValue,
-    formState: { errors, isDirty },
+    reset,
+    formState: { errors, isDirty, dirtyFields },
   } = useForm<ShelterProfileFormData>({
     defaultValues: savedShelter
       ? { ...toShelterProfileFormValues(savedShelter), photo: null }
@@ -153,8 +155,55 @@ const ShelterProfileForm = (props: ShelterProfileFormProps) => {
     setStatus('sent');
   };
 
+  const onSaveChanges = async (data: ShelterProfileFormData) => {
+    if (savedShelter === null) return;
+    const { consent: _consent, photo, ...rest } = data;
+
+    setServerError(null);
+    setStatus('submitting');
+
+    let updated: ShelterResponse;
+    try {
+      updated = await updateShelterProfile(
+        savedShelter.slug,
+        toCreateShelterRequest(rest)
+      );
+    } catch (error) {
+      setStatus('form');
+      setServerError(
+        t(
+          isApiError(error) && error.type === 'network'
+            ? 'errors.networkError'
+            : 'errors.serverError'
+        )
+      );
+      console.error('updateShelterProfile failed:', error);
+      return;
+    }
+
+    let photoFailed = false;
+    if (dirtyFields.photo && photo) {
+      try {
+        await uploadShelterLogo(savedShelter.slug, photo);
+      } catch (error) {
+        photoFailed = true;
+        console.error('uploadShelterLogo failed: ', error);
+      }
+    }
+
+    reset({
+      ...toShelterProfileFormValues(updated),
+      photo: photoFailed ? null : photo,
+    });
+    setStatus('form');
+  };
+
   return (
-    <form className={styles.form} onSubmit={handleSubmit(onSubmit)} noValidate>
+    <form
+      className={styles.form}
+      onSubmit={handleSubmit(hasSavedProfile ? onSaveChanges : onSubmit)}
+      noValidate
+    >
       {status === 'sent' && (
         <div className={styles.reviewBanner}>
           {t('shelter.pages.profile.sentMessage')}
@@ -588,6 +637,11 @@ const ShelterProfileForm = (props: ShelterProfileFormProps) => {
       )}
       {hasSavedProfile && (
         <div className={styles.submitArea}>
+          {serverError && (
+            <span className={styles.error} role="alert">
+              {serverError}
+            </span>
+          )}
           <Button
             type="submit"
             variant="primary"
