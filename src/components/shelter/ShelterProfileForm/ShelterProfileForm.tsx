@@ -59,10 +59,10 @@ const ShelterProfileForm = (props: ShelterProfileFormProps) => {
     getValues,
     control,
     setValue,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm<ShelterProfileFormData>({
     defaultValues: savedShelter
-      ? toShelterProfileFormValues(savedShelter)
+      ? { ...toShelterProfileFormValues(savedShelter), photo: null }
       : loadDraft(),
   });
 
@@ -330,7 +330,7 @@ const ShelterProfileForm = (props: ShelterProfileFormProps) => {
                       }}
                     />
                     <label htmlFor="photo" className={styles.photoButton}>
-                      {previewUrl
+                      {photoSrc
                         ? t('shelter.pages.profile.photoChange')
                         : t('shelter.pages.profile.photoUpload')}
                     </label>
@@ -584,6 +584,23 @@ const ShelterProfileForm = (props: ShelterProfileFormProps) => {
           <p className={styles.disclaimer}>
             {t('shelter.pages.profile.submitHint')}
           </p>
+        </div>
+      )}
+      {hasSavedProfile && (
+        <div className={styles.submitArea}>
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={!isDirty || status === 'submitting'}
+            maxWidth={320}
+            height={50}
+            maxWidthMobile={250}
+            heightMobile={48}
+          >
+            {status === 'submitting'
+              ? t('shelter.pages.profile.saving')
+              : t('shelter.pages.profile.saveChanges')}
+          </Button>
         </div>
       )}
     </form>

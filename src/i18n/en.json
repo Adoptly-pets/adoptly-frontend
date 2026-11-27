@@ -374,6 +374,7 @@
           "photoTooLarge": "File is larger than 10 MB"
         },
         "submit": "Save profile",
+        "saveChanges": "Save changes",
         "submitting": "Saving…",
         "submitHint": "After saving, the Adoptly team will review your profile.",
         "sentMessage": "Your profile has been sent to the Adoptly team for review."

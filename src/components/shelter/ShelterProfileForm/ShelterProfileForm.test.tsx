@@ -76,6 +76,24 @@ const mockedUpload = uploadShelterLogo as jest.MockedFunction<
 // Only the slug is used from the create response
 const createdShelter = { slug: 'happypaws' } as ShelterResponse;
 
+const savedShelter: ShelterResponse = {
+  id: 7,
+  slug: 'happy-paws',
+  status: 'PENDING',
+  photoUrl: null,
+  name: 'HappyPaws',
+  region: 'Київ',
+  city: 'Київ',
+  address: 'вул. Шевченка, 1',
+  description: 'Притулок у Києві',
+  edrpou: '',
+  // The backend always sends 4 links, empty ones as ""
+  socialLinks: [{ url: '' }, { url: '' }, { url: '' }, { url: '' }],
+  contactFirstName: 'Марія',
+  contactLastName: '',
+  contactPhone: '+380671234567',
+};
+
 const getSubmitButton = () =>
   screen.getByRole('button', { name: /shelter.pages.profile.submit/ });
 
@@ -230,6 +248,7 @@ describe('ShelterProfileForm', () => {
     });
     expect(mockedCreate).toHaveBeenCalledWith({
       name: 'HappyPaws',
+      edrpou: '',
       region: 'Київ',
       city: 'Київ',
       address: 'вул. Шевченка, 1',
@@ -241,6 +260,7 @@ describe('ShelterProfileForm', () => {
         { url: '' },
       ],
       contactFirstName: 'Марія',
+      contactLastName: '',
       contactPhone: '+380671234567',
     });
 
@@ -380,20 +400,7 @@ describe('ShelterProfileForm', () => {
   });
 
   test('fills the form with the saved shelter', () => {
-    renderForm({
-      id: 7,
-      slug: 'happy-paws',
-      status: 'PENDING',
-      photoUrl: null,
-      name: 'HappyPaws',
-      region: 'Київ',
-      city: 'Київ',
-      address: 'вул. Шевченка, 1',
-      description: 'Притулок у Києві',
-      socialLinks: [],
-      contactFirstName: 'Марія',
-      contactPhone: '+380671234567',
-    });
+    renderForm(savedShelter);
 
     expect(
       screen.getByPlaceholderText('shelter.pages.profile.placeholders.name')
@@ -411,24 +418,68 @@ describe('ShelterProfileForm', () => {
       JSON.stringify({ name: 'DraftedName' })
     );
 
-    renderForm({
-      id: 7,
-      slug: 'happy-paws',
-      status: 'PENDING',
-      photoUrl: null,
-      name: 'HappyPaws',
-      region: 'Київ',
-      city: 'Київ',
-      address: 'вул. Шевченка, 1',
-      description: 'Притулок у Києві',
-      socialLinks: [],
-      contactFirstName: 'Марія',
-      contactPhone: '+380671234567',
-    });
+    renderForm(savedShelter);
 
     expect(
       screen.getByPlaceholderText('shelter.pages.profile.placeholders.name')
     ).toHaveValue('HappyPaws');
+  });
+
+  describe('editing a saved shelter', () => {
+    const getSaveChangesButton = () =>
+      screen.getByRole('button', {
+        name: 'shelter.pages.profile.saveChanges',
+      });
+
+    test('shows a disabled "Save changes" button instead of consent and submit', () => {
+      renderForm(savedShelter);
+
+      expect(getSaveChangesButton()).toBeDisabled();
+      expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('button', { name: 'shelter.pages.profile.submit' })
+      ).not.toBeInTheDocument();
+    });
+
+    test('enables the button after a change and disables it when the change is undone', async () => {
+      renderForm(savedShelter);
+      const nameInput = screen.getByPlaceholderText(
+        'shelter.pages.profile.placeholders.name'
+      );
+
+      fireEvent.input(nameInput, { target: { value: 'New name' } });
+      await waitFor(() => expect(getSaveChangesButton()).toBeEnabled());
+
+      fireEvent.input(nameInput, { target: { value: 'HappyPaws' } });
+      await waitFor(() => expect(getSaveChangesButton()).toBeDisabled());
+    });
+
+    test('enables the button after a photo is picked', async () => {
+      renderForm(savedShelter);
+
+      selectPhoto(photoFile);
+
+      await waitFor(() => expect(getSaveChangesButton()).toBeEnabled());
+    });
+
+    test('offers to change the photo when the shelter has a logo', () => {
+      renderForm({
+        ...savedShelter,
+        photoUrl: 'https://example.com/logo.png',
+      });
+
+      expect(
+        screen.getByText('shelter.pages.profile.photoChange')
+      ).toBeInTheDocument();
+    });
+
+    test('offers to upload a photo when the shelter has no logo', () => {
+      renderForm(savedShelter);
+
+      expect(
+        screen.getByText('shelter.pages.profile.photoUpload')
+      ).toBeInTheDocument();
+    });
   });
 
   test('restores draft from localStorage on reload', () => {
