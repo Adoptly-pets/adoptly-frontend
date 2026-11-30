@@ -73,6 +73,9 @@ const ShelterProfileForm = (props: ShelterProfileFormProps) => {
   const photo = watch('photo');
   const description = watch('description', '');
   const watchedValues = watch();
+  const changedFields = Object.keys(dirtyFields);
+
+  const dataChanged = changedFields.some(field => field !== 'photo');
 
   const { cities, loading } = useCities(region || null);
   const regionOptions: Option[] = regions.map(region => ({
@@ -170,23 +173,26 @@ const ShelterProfileForm = (props: ShelterProfileFormProps) => {
     setSaved(false);
     setStatus('submitting');
 
-    let updated: ShelterResponse;
-    try {
-      updated = await updateShelterProfile(
-        savedShelter.slug,
-        toCreateShelterRequest(rest)
-      );
-    } catch (error) {
-      setStatus('form');
-      setServerError(
-        t(
-          isApiError(error) && error.type === 'network'
-            ? 'errors.networkError'
-            : 'errors.serverError'
-        )
-      );
-      console.error('updateShelterProfile failed:', error);
-      return;
+    let savedValues: ShelterProfileFormValues = rest;
+    if (dataChanged) {
+      try {
+        const updated = await updateShelterProfile(
+          savedShelter.slug,
+          toCreateShelterRequest(rest)
+        );
+        savedValues = toShelterProfileFormValues(updated);
+      } catch (error) {
+        setStatus('form');
+        setServerError(
+          t(
+            isApiError(error) && error.type === 'network'
+              ? 'errors.networkError'
+              : 'errors.serverError'
+          )
+        );
+        console.error('updateShelterProfile failed:', error);
+        return;
+      }
     }
 
     let photoFailed = false;
@@ -201,7 +207,7 @@ const ShelterProfileForm = (props: ShelterProfileFormProps) => {
     }
 
     reset({
-      ...toShelterProfileFormValues(updated),
+      ...savedValues,
       photo: photoFailed ? null : photo,
     });
     // reset also clears the value; put the unsaved photo back so it stays changed

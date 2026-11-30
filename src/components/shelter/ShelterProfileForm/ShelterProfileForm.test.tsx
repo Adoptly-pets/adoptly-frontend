@@ -525,6 +525,22 @@ describe('ShelterProfileForm', () => {
         await waitFor(() => expect(getSaveChangesButton()).toBeDisabled());
       });
 
+      test('uploads only the photo when only the photo was changed', async () => {
+        renderForm(savedShelter);
+        selectPhoto(photoFile);
+
+        fireEvent.click(getSaveChangesButton());
+
+        await waitFor(() =>
+          expect(screen.getByRole('status')).toHaveTextContent(
+            'shelter.pages.profile.saved'
+          )
+        );
+        expect(mockedUpload).toHaveBeenCalledWith('happy-paws', photoFile);
+        expect(mockedUpdate).not.toHaveBeenCalled();
+        expect(getSaveChangesButton()).toBeDisabled();
+      });
+
       test('keeps the changes and does not upload the photo when the data is not saved', async () => {
         mockedUpdate.mockRejectedValueOnce({
           type: 'server',
@@ -571,6 +587,8 @@ describe('ShelterProfileForm', () => {
         fireEvent.click(getSaveChangesButton());
 
         await waitFor(() => expect(mockedUpload).toHaveBeenCalledTimes(2));
+        // The data was saved the first time; only the photo is sent again
+        expect(mockedUpdate).toHaveBeenCalledTimes(1);
         await waitFor(() =>
           expect(screen.getByRole('status')).toHaveTextContent(
             'shelter.pages.profile.saved'
