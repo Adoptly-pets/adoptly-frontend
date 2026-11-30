@@ -53,6 +53,7 @@ const ShelterProfileForm = (props: ShelterProfileFormProps) => {
   const { t, i18n } = useTranslation();
   const [status, setStatus] = useState<Status>('form');
   const [serverError, setServerError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
   const {
     register,
     handleSubmit,
@@ -92,6 +93,12 @@ const ShelterProfileForm = (props: ShelterProfileFormProps) => {
   useEffect(() => {
     if (hasSavedProfile) localStorage.removeItem(DRAFT);
   }, [hasSavedProfile]);
+
+  useEffect(() => {
+    if (!saved) return;
+    const timer = setTimeout(() => setSaved(false), 5000);
+    return () => clearTimeout(timer);
+  }, [saved]);
 
   const previewUrl = useMemo(
     () => (photo ? URL.createObjectURL(photo) : null),
@@ -160,6 +167,7 @@ const ShelterProfileForm = (props: ShelterProfileFormProps) => {
     const { consent: _consent, photo, ...rest } = data;
 
     setServerError(null);
+    setSaved(false);
     setStatus('submitting');
 
     let updated: ShelterResponse;
@@ -187,6 +195,7 @@ const ShelterProfileForm = (props: ShelterProfileFormProps) => {
         await uploadShelterLogo(savedShelter.slug, photo);
       } catch (error) {
         photoFailed = true;
+        setServerError(t('shelter.pages.profile.photoNotSaved'));
         console.error('uploadShelterLogo failed: ', error);
       }
     }
@@ -196,6 +205,7 @@ const ShelterProfileForm = (props: ShelterProfileFormProps) => {
       photo: photoFailed ? null : photo,
     });
     setStatus('form');
+    setSaved(!photoFailed);
   };
 
   return (
@@ -642,6 +652,9 @@ const ShelterProfileForm = (props: ShelterProfileFormProps) => {
               {serverError}
             </span>
           )}
+          <p className={styles.success} role="status">
+            {saved && t('shelter.pages.profile.saved')}
+          </p>
           <Button
             type="submit"
             variant="primary"
@@ -652,7 +665,7 @@ const ShelterProfileForm = (props: ShelterProfileFormProps) => {
             heightMobile={48}
           >
             {status === 'submitting'
-              ? t('shelter.pages.profile.saving')
+              ? t('shelter.pages.profile.submitting')
               : t('shelter.pages.profile.saveChanges')}
           </Button>
         </div>

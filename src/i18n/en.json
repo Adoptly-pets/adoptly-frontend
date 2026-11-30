@@ -375,6 +375,8 @@
         },
         "submit": "Save profile",
         "saveChanges": "Save changes",
+        "saved": "Changes saved",
+        "photoNotSaved": "Your details were saved, but the photo wasn't updated. Please try again.",
         "submitting": "Saving…",
         "submitHint": "After saving, the Adoptly team will review your profile.",
         "sentMessage": "Your profile has been sent to the Adoptly team for review."
