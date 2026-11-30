@@ -30,12 +30,17 @@ export const createShelterProfile = async (
 export const uploadShelterLogo = async (
   slug: string,
   file: File
-): Promise<void> => {
+): Promise<ShelterResponse> => {
   const formData = new FormData();
   formData.append('file', file);
-  await apiClient.put(`/shelters/${slug}/logo`, formData, {
-    headers: { 'Content-Type': 'multipart/form-data' },
-  });
+  const response = await apiClient.put<ShelterResponse>(
+    `/shelters/${slug}/logo`,
+    formData,
+    {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    }
+  );
+  return response.data;
 };
 
 export const getMyShelter = async (): Promise<ShelterResponse | null> => {

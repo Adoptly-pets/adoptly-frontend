@@ -73,10 +73,23 @@ describe('createShelterProfile', () => {
 
 describe('uploadShelterLogo', () => {
   const file = new File(['image'], 'logo.png', { type: 'image/png' });
+  const shelterWithLogo: ShelterResponse = {
+    ...request,
+    id: 7,
+    slug: 'happy-paws',
+    status: 'PENDING',
+    photoUrl: 'https://example.com/logo.png',
+  };
 
   beforeEach(() => {
     mockedPut.mockReset();
-    mockedPut.mockResolvedValue({ data: {} });
+    mockedPut.mockResolvedValue({ data: shelterWithLogo });
+  });
+
+  test('returns the shelter with the new logo', async () => {
+    expect(await uploadShelterLogo('happy-paws', file)).toEqual(
+      shelterWithLogo
+    );
   });
 
   test('puts the file as multipart form data to the shelter logo URL', async () => {

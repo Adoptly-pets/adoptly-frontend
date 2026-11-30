@@ -54,6 +54,9 @@ const ShelterProfileForm = (props: ShelterProfileFormProps) => {
   const [status, setStatus] = useState<Status>('form');
   const [serverError, setServerError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [photoUrl, setPhotoUrl] = useState(
+    savedShelter ? savedShelter.photoUrl : null
+  );
   const {
     register,
     handleSubmit,
@@ -108,7 +111,7 @@ const ShelterProfileForm = (props: ShelterProfileFormProps) => {
     [photo]
   );
 
-  const photoSrc = previewUrl ? previewUrl : savedShelter?.photoUrl;
+  const photoSrc = previewUrl ? previewUrl : photoUrl;
 
   useEffect(() => {
     return () => {
@@ -198,7 +201,8 @@ const ShelterProfileForm = (props: ShelterProfileFormProps) => {
     let photoFailed = false;
     if (dirtyFields.photo && photo) {
       try {
-        await uploadShelterLogo(savedShelter.slug, photo);
+        const withNewPhoto = await uploadShelterLogo(savedShelter.slug, photo);
+        setPhotoUrl(withNewPhoto.photoUrl);
       } catch (error) {
         photoFailed = true;
         setServerError(t('shelter.pages.profile.photoNotSaved'));
@@ -208,7 +212,7 @@ const ShelterProfileForm = (props: ShelterProfileFormProps) => {
 
     reset({
       ...savedValues,
-      photo: photoFailed ? null : photo,
+      photo: null,
     });
     // reset also clears the value; put the unsaved photo back so it stays changed
     if (photoFailed) setValue('photo', photo, { shouldDirty: true });

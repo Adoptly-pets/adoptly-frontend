@@ -110,6 +110,12 @@ const savedShelter: ShelterResponse = {
   contactPhone: '+380671234567',
 };
 
+// The logo request returns the shelter with the new logo
+const shelterWithNewLogo: ShelterResponse = {
+  ...savedShelter,
+  photoUrl: 'https://example.com/new-logo.png',
+};
+
 const getSubmitButton = () =>
   screen.getByRole('button', { name: /shelter.pages.profile.submit/ });
 
@@ -167,7 +173,7 @@ describe('ShelterProfileForm', () => {
     localStorage.clear();
     jest.clearAllMocks();
     mockedCreate.mockResolvedValue(createdShelter);
-    mockedUpload.mockResolvedValue(undefined);
+    mockedUpload.mockResolvedValue(shelterWithNewLogo);
     // jsdom has no object URLs; the photo preview needs one
     URL.createObjectURL = jest.fn(() => 'blob:preview');
     URL.revokeObjectURL = jest.fn();
@@ -317,7 +323,7 @@ describe('ShelterProfileForm', () => {
     let finishUpload: () => void = () => {};
     mockedUpload.mockReturnValueOnce(
       new Promise(resolve => {
-        finishUpload = () => resolve(undefined);
+        finishUpload = () => resolve(shelterWithNewLogo);
       })
     );
     renderForm();
@@ -523,6 +529,49 @@ describe('ShelterProfileForm', () => {
           mockedUpload.mock.invocationCallOrder[0]
         );
         await waitFor(() => expect(getSaveChangesButton()).toBeDisabled());
+      });
+
+      test('shows the logo from the server after the upload', async () => {
+        renderForm({
+          ...savedShelter,
+          photoUrl: 'https://example.com/old-logo.png',
+        });
+        selectPhoto(photoFile);
+
+        fireEvent.click(getSaveChangesButton());
+
+        await waitFor(() =>
+          expect(screen.getByAltText('Preview')).toHaveAttribute(
+            'src',
+            'https://example.com/new-logo.png'
+          )
+        );
+      });
+
+      test('enables the button for a second photo after a successful upload', async () => {
+        const secondPhoto = new File(['other'], 'other.png', {
+          type: 'image/png',
+        });
+        renderForm(savedShelter);
+        selectPhoto(photoFile);
+        fireEvent.click(getSaveChangesButton());
+        await waitFor(() =>
+          expect(screen.getByRole('status')).toHaveTextContent(
+            'shelter.pages.profile.saved'
+          )
+        );
+        expect(getSaveChangesButton()).toBeDisabled();
+
+        selectPhoto(secondPhoto);
+        await waitFor(() => expect(getSaveChangesButton()).toBeEnabled());
+        fireEvent.click(getSaveChangesButton());
+
+        await waitFor(() =>
+          expect(mockedUpload).toHaveBeenLastCalledWith(
+            'happy-paws',
+            secondPhoto
+          )
+        );
       });
 
       test('uploads only the photo when only the photo was changed', async () => {
