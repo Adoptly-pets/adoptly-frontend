@@ -124,6 +124,18 @@ describe('toShelterProfileFormValues', () => {
     });
   });
 
+  test('gives "" for the links the backend did not return', () => {
+    const values = toShelterProfileFormValues({
+      ...shelter,
+      socialLinks: [{ url: 'https://happypaws.org' }],
+    });
+
+    // An empty input holds "", so the form does not count it as a change
+    expect(values.facebook).toBe('');
+    expect(values.instagram).toBe('');
+    expect(values.otherLink).toBe('');
+  });
+
   test('keeps a region that is not in the list as is', () => {
     const values = toShelterProfileFormValues({
       ...shelter,
