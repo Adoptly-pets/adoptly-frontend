@@ -204,6 +204,8 @@ const ShelterProfileForm = (props: ShelterProfileFormProps) => {
       ...toShelterProfileFormValues(updated),
       photo: photoFailed ? null : photo,
     });
+    // reset also clears the value; put the unsaved photo back so it stays changed
+    if (photoFailed) setValue('photo', photo, { shouldDirty: true });
     setStatus('form');
     setSaved(!photoFailed);
   };
