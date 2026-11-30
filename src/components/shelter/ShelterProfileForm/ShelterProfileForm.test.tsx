@@ -1,14 +1,22 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import {
+  act,
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+} from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import ShelterProfileForm from './ShelterProfileForm';
 import {
   createShelterProfile,
+  updateShelterProfile,
   uploadShelterLogo,
   type ShelterResponse,
 } from '../../../services/shelter';
 
 jest.mock('../../../services/shelter', () => ({
   createShelterProfile: jest.fn(),
+  updateShelterProfile: jest.fn(),
   uploadShelterLogo: jest.fn(),
 }));
 
@@ -69,6 +77,9 @@ jest.mock('../../../components/SearchCombobox/SearchCombobox', () => {
 const mockedCreate = createShelterProfile as jest.MockedFunction<
   typeof createShelterProfile
 >;
+const mockedUpdate = updateShelterProfile as jest.MockedFunction<
+  typeof updateShelterProfile
+>;
 const mockedUpload = uploadShelterLogo as jest.MockedFunction<
   typeof uploadShelterLogo
 >;
@@ -87,8 +98,13 @@ const savedShelter: ShelterResponse = {
   address: 'вул. Шевченка, 1',
   description: 'Притулок у Києві',
   edrpou: '',
-  // The backend always sends 4 links, empty ones as ""
-  socialLinks: [{ url: '' }, { url: '' }, { url: '' }, { url: '' }],
+  // A saved shelter has at least one public page
+  socialLinks: [
+    { url: 'https://happypaws.ua' },
+    { url: '' },
+    { url: '' },
+    { url: '' },
+  ],
   contactFirstName: 'Марія',
   contactLastName: '',
   contactPhone: '+380671234567',
@@ -455,6 +471,143 @@ describe('ShelterProfileForm', () => {
       selectPhoto(photoFile);
 
       await waitFor(() => expect(getSaveChangesButton()).toBeEnabled());
+    });
+
+    describe('saving changes', () => {
+      const updatedShelter: ShelterResponse = {
+        ...savedShelter,
+        name: 'New name',
+      };
+
+      const getNameInput = () =>
+        screen.getByPlaceholderText('shelter.pages.profile.placeholders.name');
+
+      const changeName = () =>
+        fireEvent.input(getNameInput(), { target: { value: 'New name' } });
+
+      beforeEach(() => {
+        mockedUpdate.mockResolvedValue(updatedShelter);
+      });
+
+      test('saves only the data when the photo was not changed', async () => {
+        renderForm(savedShelter);
+        changeName();
+
+        fireEvent.click(getSaveChangesButton());
+
+        await waitFor(() =>
+          expect(screen.getByRole('status')).toHaveTextContent(
+            'shelter.pages.profile.saved'
+          )
+        );
+        expect(mockedUpdate).toHaveBeenCalledWith(
+          'happy-paws',
+          expect.objectContaining({ name: 'New name' })
+        );
+        expect(mockedUpload).not.toHaveBeenCalled();
+        expect(mockedCreate).not.toHaveBeenCalled();
+        expect(getSaveChangesButton()).toBeDisabled();
+      });
+
+      test('saves the data first, then the photo', async () => {
+        renderForm(savedShelter);
+        changeName();
+        selectPhoto(photoFile);
+
+        fireEvent.click(getSaveChangesButton());
+
+        await waitFor(() =>
+          expect(mockedUpload).toHaveBeenCalledWith('happy-paws', photoFile)
+        );
+        expect(mockedUpdate.mock.invocationCallOrder[0]).toBeLessThan(
+          mockedUpload.mock.invocationCallOrder[0]
+        );
+        await waitFor(() => expect(getSaveChangesButton()).toBeDisabled());
+      });
+
+      test('keeps the changes and does not upload the photo when the data is not saved', async () => {
+        mockedUpdate.mockRejectedValueOnce({
+          type: 'server',
+          status: 500,
+          message: 'Server error',
+        });
+        renderForm(savedShelter);
+        changeName();
+        selectPhoto(photoFile);
+
+        fireEvent.click(getSaveChangesButton());
+
+        await waitFor(() =>
+          expect(screen.getByRole('alert')).toHaveTextContent(
+            'errors.serverError'
+          )
+        );
+        expect(mockedUpload).not.toHaveBeenCalled();
+        expect(getNameInput()).toHaveValue('New name');
+        expect(getSaveChangesButton()).toBeEnabled();
+        expect(screen.getByRole('status')).toBeEmptyDOMElement();
+      });
+
+      test('keeps the photo unsaved and uploads it again when the photo upload fails', async () => {
+        mockedUpload.mockRejectedValueOnce({
+          type: 'server',
+          status: 500,
+          message: 'Server error',
+        });
+        renderForm(savedShelter);
+        changeName();
+        selectPhoto(photoFile);
+
+        fireEvent.click(getSaveChangesButton());
+
+        await waitFor(() =>
+          expect(screen.getByRole('alert')).toHaveTextContent(
+            'shelter.pages.profile.photoNotSaved'
+          )
+        );
+        expect(screen.getByRole('status')).toBeEmptyDOMElement();
+        await waitFor(() => expect(getSaveChangesButton()).toBeEnabled());
+
+        fireEvent.click(getSaveChangesButton());
+
+        await waitFor(() => expect(mockedUpload).toHaveBeenCalledTimes(2));
+        await waitFor(() =>
+          expect(screen.getByRole('status')).toHaveTextContent(
+            'shelter.pages.profile.saved'
+          )
+        );
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      });
+
+      test('hides "Changes saved" after 5 seconds', async () => {
+        jest.useFakeTimers();
+        try {
+          renderForm(savedShelter);
+          changeName();
+
+          fireEvent.click(getSaveChangesButton());
+
+          await waitFor(() =>
+            expect(screen.getByRole('status')).toHaveTextContent(
+              'shelter.pages.profile.saved'
+            )
+          );
+
+          act(() => {
+            jest.advanceTimersByTime(4999);
+          });
+          expect(screen.getByRole('status')).toHaveTextContent(
+            'shelter.pages.profile.saved'
+          );
+
+          act(() => {
+            jest.advanceTimersByTime(1);
+          });
+          expect(screen.getByRole('status')).toBeEmptyDOMElement();
+        } finally {
+          jest.useRealTimers();
+        }
+      });
     });
 
     test('offers to change the photo when the shelter has a logo', () => {
