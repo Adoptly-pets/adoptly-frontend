@@ -1,6 +1,7 @@
 import {
   createShelterProfile,
   getMyShelter,
+  updateShelterProfile,
   uploadShelterLogo,
   type CreateShelterRequest,
   type ShelterResponse,
@@ -72,10 +73,23 @@ describe('createShelterProfile', () => {
 
 describe('uploadShelterLogo', () => {
   const file = new File(['image'], 'logo.png', { type: 'image/png' });
+  const shelterWithLogo: ShelterResponse = {
+    ...request,
+    id: 7,
+    slug: 'happy-paws',
+    status: 'PENDING',
+    photoUrl: 'https://example.com/logo.png',
+  };
 
   beforeEach(() => {
     mockedPut.mockReset();
-    mockedPut.mockResolvedValue({ data: {} });
+    mockedPut.mockResolvedValue({ data: shelterWithLogo });
+  });
+
+  test('returns the shelter with the new logo', async () => {
+    expect(await uploadShelterLogo('happy-paws', file)).toEqual(
+      shelterWithLogo
+    );
   });
 
   test('puts the file as multipart form data to the shelter logo URL', async () => {
@@ -160,5 +174,41 @@ describe('getMyShelter', () => {
     mockedGet.mockRejectedValueOnce(error);
 
     await expect(getMyShelter()).rejects.toEqual(error);
+  });
+});
+
+describe('updateShelterProfile', () => {
+  const updatedShelter: ShelterResponse = {
+    ...request,
+    id: 7,
+    slug: 'happy-paws',
+    status: 'PENDING',
+    photoUrl: null,
+  };
+
+  beforeEach(() => {
+    mockedPut.mockReset();
+    mockedPut.mockResolvedValue({ data: updatedShelter });
+  });
+
+  test('puts the request to the shelter URL', async () => {
+    await updateShelterProfile('happy-paws', request);
+
+    expect(mockedPut).toHaveBeenCalledTimes(1);
+    expect(mockedPut).toHaveBeenCalledWith('/shelters/happy-paws', request);
+  });
+
+  test('returns the updated shelter', async () => {
+    expect(await updateShelterProfile('happy-paws', request)).toEqual(
+      updatedShelter
+    );
+  });
+
+  test('propagates errors from apiClient', async () => {
+    mockedPut.mockRejectedValueOnce(apiError);
+
+    await expect(updateShelterProfile('happy-paws', request)).rejects.toEqual(
+      apiError
+    );
   });
 });

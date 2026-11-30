@@ -56,7 +56,7 @@ describe('toCreateShelterRequest', () => {
     });
   });
 
-  test('sends all four links in the form order, empty ones as ""', () => {
+  test('sends only the filled links, in the form order', () => {
     const request = toCreateShelterRequest({
       ...formData,
       website: '',
@@ -66,23 +66,20 @@ describe('toCreateShelterRequest', () => {
     });
 
     expect(request.socialLinks).toEqual([
-      { url: '' },
       { url: 'https://facebook.com/happypaws' },
-      { url: '' },
       { url: 'https://t.me/happypaws' },
     ]);
   });
 
-  test('leaves out empty optional fields', () => {
+  test('sends empty optional fields as ""', () => {
     const request = toCreateShelterRequest({
       ...formData,
-      edrpou: '',
+      edrpou: undefined,
       lastName: ' ',
     });
 
-    // undefined fields are dropped from the JSON body
-    expect(request.edrpou).toBeUndefined();
-    expect(request.contactLastName).toBeUndefined();
+    expect(request.edrpou).toBe('');
+    expect(request.contactLastName).toBe('');
   });
 });
 
@@ -127,6 +124,18 @@ describe('toShelterProfileFormValues', () => {
     });
   });
 
+  test('gives "" for the links the backend did not return', () => {
+    const values = toShelterProfileFormValues({
+      ...shelter,
+      socialLinks: [{ url: 'https://happypaws.org' }],
+    });
+
+    // An empty input holds "", so the form does not count it as a change
+    expect(values.facebook).toBe('');
+    expect(values.instagram).toBe('');
+    expect(values.otherLink).toBe('');
+  });
+
   test('keeps a region that is not in the list as is', () => {
     const values = toShelterProfileFormValues({
       ...shelter,
@@ -134,19 +143,5 @@ describe('toShelterProfileFormValues', () => {
     });
 
     expect(values.region).toBe('Невідома');
-  });
-
-  test('maps back to the same request', () => {
-    const {
-      id: _id,
-      slug: _slug,
-      status: _status,
-      photoUrl: _photoUrl,
-      ...request
-    } = shelter;
-
-    expect(toCreateShelterRequest(toShelterProfileFormValues(shelter))).toEqual(
-      request
-    );
   });
 });

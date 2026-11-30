@@ -37,16 +37,16 @@ export const toCreateShelterRequest = (
   data: ShelterProfileFormValues
 ): CreateShelterRequest => ({
   name: data.name,
-  edrpou: data.edrpou?.trim() || undefined,
+  edrpou: data.edrpou?.trim() ?? '',
   region: regions.find(r => regionSlug(r) === data.region)?.uk ?? data.region,
   city: data.settlement,
   address: data.address,
   description: data.description,
-  socialLinks: PUBLIC_PAGE_FIELDS.map(field => ({
-    url: data[field]?.trim() ?? '',
-  })),
+  socialLinks: PUBLIC_PAGE_FIELDS.map(field => data[field]?.trim())
+    .filter(url => !!url)
+    .map(url => ({ url: url! })),
   contactFirstName: data.firstName,
-  contactLastName: data.lastName?.trim() || undefined,
+  contactLastName: data.lastName?.trim() ?? '',
   contactPhone: normalizePhone(data.phone),
 });
 
@@ -61,10 +61,10 @@ export const toShelterProfileFormValues = (
     settlement: shelter.city,
     address: shelter.address,
     description: shelter.description,
-    website: shelter.socialLinks[0]?.url,
-    facebook: shelter.socialLinks[1]?.url,
-    instagram: shelter.socialLinks[2]?.url,
-    otherLink: shelter.socialLinks[3]?.url,
+    website: shelter.socialLinks[0]?.url ?? '',
+    facebook: shelter.socialLinks[1]?.url ?? '',
+    instagram: shelter.socialLinks[2]?.url ?? '',
+    otherLink: shelter.socialLinks[3]?.url ?? '',
     firstName: shelter.contactFirstName,
     lastName: shelter.contactLastName,
     phone: shelter.contactPhone,

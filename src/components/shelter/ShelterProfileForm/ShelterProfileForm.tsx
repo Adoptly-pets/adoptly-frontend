@@ -13,6 +13,7 @@ import { useCities } from '../../../hooks/useCities';
 import { Option } from '../../SearchCombobox/SearchCombobox';
 import {
   createShelterProfile,
+  updateShelterProfile,
   uploadShelterLogo,
   type ShelterResponse,
 } from '../../../services/shelter';
@@ -52,6 +53,10 @@ const ShelterProfileForm = (props: ShelterProfileFormProps) => {
   const { t, i18n } = useTranslation();
   const [status, setStatus] = useState<Status>('form');
   const [serverError, setServerError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+  const [photoUrl, setPhotoUrl] = useState(
+    savedShelter ? savedShelter.photoUrl : null
+  );
   const {
     register,
     handleSubmit,
@@ -59,10 +64,11 @@ const ShelterProfileForm = (props: ShelterProfileFormProps) => {
     getValues,
     control,
     setValue,
-    formState: { errors },
+    reset,
+    formState: { errors, isDirty, dirtyFields },
   } = useForm<ShelterProfileFormData>({
     defaultValues: savedShelter
-      ? toShelterProfileFormValues(savedShelter)
+      ? { ...toShelterProfileFormValues(savedShelter), photo: null }
       : loadDraft(),
   });
 
@@ -70,6 +76,9 @@ const ShelterProfileForm = (props: ShelterProfileFormProps) => {
   const photo = watch('photo');
   const description = watch('description', '');
   const watchedValues = watch();
+  const changedFields = Object.keys(dirtyFields);
+
+  const dataChanged = changedFields.some(field => field !== 'photo');
 
   const { cities, loading } = useCities(region || null);
   const regionOptions: Option[] = regions.map(region => ({
@@ -91,12 +100,18 @@ const ShelterProfileForm = (props: ShelterProfileFormProps) => {
     if (hasSavedProfile) localStorage.removeItem(DRAFT);
   }, [hasSavedProfile]);
 
+  useEffect(() => {
+    if (!saved) return;
+    const timer = setTimeout(() => setSaved(false), 5000);
+    return () => clearTimeout(timer);
+  }, [saved]);
+
   const previewUrl = useMemo(
     () => (photo ? URL.createObjectURL(photo) : null),
     [photo]
   );
 
-  const photoSrc = previewUrl ? previewUrl : savedShelter?.photoUrl;
+  const photoSrc = previewUrl ? previewUrl : photoUrl;
 
   useEffect(() => {
     return () => {
@@ -153,8 +168,64 @@ const ShelterProfileForm = (props: ShelterProfileFormProps) => {
     setStatus('sent');
   };
 
+  const onSaveChanges = async (data: ShelterProfileFormData) => {
+    if (savedShelter === null) return;
+    const { consent: _consent, photo, ...rest } = data;
+
+    setServerError(null);
+    setSaved(false);
+    setStatus('submitting');
+
+    let savedValues: ShelterProfileFormValues = rest;
+    if (dataChanged) {
+      try {
+        const updated = await updateShelterProfile(
+          savedShelter.slug,
+          toCreateShelterRequest(rest)
+        );
+        savedValues = toShelterProfileFormValues(updated);
+      } catch (error) {
+        setStatus('form');
+        setServerError(
+          t(
+            isApiError(error) && error.type === 'network'
+              ? 'errors.networkError'
+              : 'errors.serverError'
+          )
+        );
+        console.error('updateShelterProfile failed:', error);
+        return;
+      }
+    }
+
+    let photoFailed = false;
+    if (dirtyFields.photo && photo) {
+      try {
+        const withNewPhoto = await uploadShelterLogo(savedShelter.slug, photo);
+        setPhotoUrl(withNewPhoto.photoUrl);
+      } catch (error) {
+        photoFailed = true;
+        setServerError(t('shelter.pages.profile.photoNotSaved'));
+        console.error('uploadShelterLogo failed: ', error);
+      }
+    }
+
+    reset({
+      ...savedValues,
+      photo: null,
+    });
+    // reset also clears the value; put the unsaved photo back so it stays changed
+    if (photoFailed) setValue('photo', photo, { shouldDirty: true });
+    setStatus('form');
+    setSaved(!photoFailed);
+  };
+
   return (
-    <form className={styles.form} onSubmit={handleSubmit(onSubmit)} noValidate>
+    <form
+      className={styles.form}
+      onSubmit={handleSubmit(hasSavedProfile ? onSaveChanges : onSubmit)}
+      noValidate
+    >
       {status === 'sent' && (
         <div className={styles.reviewBanner}>
           {t('shelter.pages.profile.sentMessage')}
@@ -330,7 +401,7 @@ const ShelterProfileForm = (props: ShelterProfileFormProps) => {
                       }}
                     />
                     <label htmlFor="photo" className={styles.photoButton}>
-                      {previewUrl
+                      {photoSrc
                         ? t('shelter.pages.profile.photoChange')
                         : t('shelter.pages.profile.photoUpload')}
                     </label>
@@ -584,6 +655,31 @@ const ShelterProfileForm = (props: ShelterProfileFormProps) => {
           <p className={styles.disclaimer}>
             {t('shelter.pages.profile.submitHint')}
           </p>
+        </div>
+      )}
+      {hasSavedProfile && (
+        <div className={styles.submitArea}>
+          {serverError && (
+            <span className={styles.error} role="alert">
+              {serverError}
+            </span>
+          )}
+          <p className={styles.success} role="status">
+            {saved && t('shelter.pages.profile.saved')}
+          </p>
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={!isDirty || status === 'submitting'}
+            maxWidth={320}
+            height={50}
+            maxWidthMobile={250}
+            heightMobile={48}
+          >
+            {status === 'submitting'
+              ? t('shelter.pages.profile.submitting')
+              : t('shelter.pages.profile.saveChanges')}
+          </Button>
         </div>
       )}
     </form>

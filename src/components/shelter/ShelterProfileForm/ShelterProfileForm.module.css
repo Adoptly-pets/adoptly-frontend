@@ -73,9 +73,8 @@
   background-repeat: no-repeat;
   background-position: right 16px center;
   background-size: 12px 8px;
-  padding-right: 40px;
   cursor: pointer;
-  padding: 0 18px;
+  padding: 0 40px 0 18px;
 }
 
 .field textarea {
@@ -238,6 +237,23 @@
 
 .photoButton:hover {
   background-color: #ecf1ff;
+}
+
+.success {
+  position: fixed;
+  top: 140px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+}
+
+.success:not(:empty) {
+  padding: 12px 20px;
+  border-radius: var(--radius-md);
+  background-color: var(--color-success);
+  color: white;
+  font-weight: 600;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
 }
 
 @media (max-width: 767px) {
