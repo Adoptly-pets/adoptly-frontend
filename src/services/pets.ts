@@ -1,7 +1,8 @@
 import { Gender, Pet, Size, Species } from '../types/pet';
+import { apiClient } from './api';
 import petMock from './mock/pets.json';
 
-export type CreatePetPayload = {
+export type CreatePetRequest = {
   name: string;
   species: Species;
   gender: Gender;
@@ -22,8 +23,9 @@ export const getPetById = async (id: number): Promise<Pet | null> => {
   return pet ?? null;
 };
 
-//TODO: Replace with actual API calls when backend is ready
-export const createPet = async (payload: CreatePetPayload): Promise<void> => {
-  await new Promise(resolve => setTimeout(resolve, 1200));
-  console.log('createPet (mock): ', payload);
+export const createPet = async (
+  shelterId: number,
+  request: CreatePetRequest
+): Promise<void> => {
+  await apiClient.post(`/shelters/${shelterId}/pets`, request);
 };
