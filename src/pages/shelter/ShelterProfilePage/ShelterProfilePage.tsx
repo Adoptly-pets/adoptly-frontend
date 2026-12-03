@@ -1,14 +1,14 @@
 import { useTranslation } from 'react-i18next';
-import useMyShelter from '../../../hooks/useMyShelter';
 import ShelterProfileForm from '../../../components/shelter/ShelterProfileForm/ShelterProfileForm';
+import { useShelter } from '../../../context/useShelter';
 
 const ShelterProfilePage = () => {
   const { t } = useTranslation();
-  const state = useMyShelter();
+  const { shelterState } = useShelter();
 
-  if (state.status === 'loading') return <p>{t('common.loading')}</p>;
-  if (state.status === 'error')
+  if (shelterState.status === 'loading') return <p>{t('common.loading')}</p>;
+  if (shelterState.status === 'error')
     return <p role="alert">{t('shelter.pages.profile.loadError')}</p>;
-  return <ShelterProfileForm savedShelter={state.shelter} />;
+  return <ShelterProfileForm savedShelter={shelterState.shelter} />;
 };
 export default ShelterProfilePage;
