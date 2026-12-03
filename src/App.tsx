@@ -23,7 +23,7 @@ const ErrorFallback = () => {
 const RouteErrorBoundary = () => {
   const location = useLocation();
   return (
-    <ErrorBoundary key={location.pathname} fallback={<ErrorFallback />}>
+    <ErrorBoundary resetKey={location.pathname} fallback={<ErrorFallback />}>
       <AppRoutes />
     </ErrorBoundary>
   );

@@ -4,6 +4,7 @@ import './ErrorBoundary.css';
 interface ErrorBoundaryProps {
   fallback: ReactNode;
   children: ReactNode;
+  resetKey: string;
 }
 
 interface ErrorBoundaryState {
@@ -20,6 +21,12 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
     console.error('ErrorBoundary caught an error:', error, errorInfo);
+  }
+
+  componentDidUpdate(prevProps: ErrorBoundaryProps): void {
+    if (this.state.hasError && prevProps.resetKey !== this.props.resetKey) {
+      this.setState({ hasError: false });
+    }
   }
 
   render(): ReactNode {
