@@ -379,7 +379,7 @@
         "photoNotSaved": "Your details were saved, but the photo wasn't updated. Please try again.",
         "submitting": "Saving…",
         "submitHint": "After saving, the Adoptly team will review your profile.",
-        "sentMessage": "Your profile has been sent to the Adoptly team for review."
+        "underReview": "Your profile is being reviewed by the Adoptly team."
       },
       "pets": {
         "title": "Animal Cards",
