@@ -300,6 +300,7 @@
   "shelter": {
     "menu": {
       "ariaLabel": "Shelter cabinet navigation",
+      "defaultTitle": "Shelter dashboard",
       "profile": "Shelter Profile",
       "pets": "Animal Cards",
       "applications": "Adoption Applications",
