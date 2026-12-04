@@ -19,8 +19,8 @@ const ErrorFallback = () => {
 };
 
 // Clears the error when the path changes, so the fallback goes away after the
-// user leaves a broken page. Unlike key={pathname}, normal navigation does not
-// remount the pages.
+// user leaves a broken page. Unlike key={pathname}, it does not remount the
+// whole tree, so shared layouts such as ShelterLayout keep their state.
 const RouteErrorBoundary = () => {
   const location = useLocation();
   return (
