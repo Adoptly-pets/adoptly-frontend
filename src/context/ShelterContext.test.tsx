@@ -12,7 +12,7 @@ const mockedGetMyShelter = getMyShelter as jest.MockedFunction<
   typeof getMyShelter
 >;
 
-// Only the fields the provider passes through
+// The provider passes the shelter on as is, so a partial object is enough
 const shelter = { id: 7, slug: 'happy-paws' } as ShelterResponse;
 const savedShelter = { id: 7, slug: 'sunny-paws' } as ShelterResponse;
 

@@ -10,7 +10,8 @@ jest.mock('react-i18next', () => ({
 jest.mock('../../../context/useShelter');
 
 // The form has its own tests; here we only check what the page passes to it.
-// Like the real form, the mock reads savedShelter only when it mounts.
+// Like the real form, the mock takes its starting values from savedShelter
+// only when it mounts.
 jest.mock(
   '../../../components/shelter/ShelterProfileForm/ShelterProfileForm',
   () => {
