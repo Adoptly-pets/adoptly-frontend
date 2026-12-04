@@ -3,6 +3,8 @@ import { MemoryRouter, Routes, Route, Outlet } from 'react-router-dom';
 import i18n from 'i18next';
 import ShelterSidebar from './ShelterSidebar';
 import { AuthProvider } from '../../../context/AuthContext';
+import { useShelter, type ShelterState } from '../../../context/useShelter';
+import type { ShelterResponse } from '../../../services/shelter';
 
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -10,6 +12,14 @@ jest.mock('react-i18next', () => ({
     i18n: { language: 'uk', changeLanguage: jest.fn() },
   }),
 }));
+
+jest.mock('../../../context/useShelter');
+
+const mockedUseShelter = useShelter as jest.MockedFunction<typeof useShelter>;
+
+const mockShelterState = (shelterState: ShelterState) => {
+  mockedUseShelter.mockReturnValue({ shelterState, setShelter: jest.fn() });
+};
 
 const TestLayout = () => (
   <>
@@ -35,6 +45,10 @@ const renderAt = (route: string) =>
   );
 
 describe('ShelterSidebar', () => {
+  beforeEach(() => {
+    mockShelterState({ status: 'loading' });
+  });
+
   afterEach(() => {
     i18n.language = 'uk';
   });
@@ -94,6 +108,33 @@ describe('ShelterSidebar', () => {
       'href',
       '/en/shelter/pets'
     );
+  });
+
+  test('shows the name of the loaded shelter', () => {
+    mockShelterState({
+      status: 'success',
+      shelter: { name: 'HappyPaws' } as ShelterResponse,
+    });
+
+    renderAt('/uk/shelter/profile');
+
+    expect(
+      screen.getByRole('heading', { name: 'HappyPaws' })
+    ).toBeInTheDocument();
+  });
+
+  test.each<ShelterState>([
+    { status: 'loading' },
+    { status: 'error' },
+    { status: 'success', shelter: null },
+  ])('shows the default title when there is no shelter name (%o)', state => {
+    mockShelterState(state);
+
+    renderAt('/uk/shelter/profile');
+
+    expect(
+      screen.getByRole('heading', { name: 'shelter.menu.defaultTitle' })
+    ).toBeInTheDocument();
   });
 
   test('renders logout button', () => {

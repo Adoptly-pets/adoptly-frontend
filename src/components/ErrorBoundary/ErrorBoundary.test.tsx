@@ -6,6 +6,11 @@ const ThrowingComponent = () => {
   throw new Error('Sync test error');
 };
 
+const MaybeThrowing = (props: { shouldThrow: boolean }) => {
+  if (props.shouldThrow) throw new Error('Sync test error');
+  return <div>Child content</div>;
+};
+
 describe('ErrorBoundary', () => {
   // React logs errors caught by boundaries to console.error.
   // Suppress that noise so it does not clutter test output.
@@ -21,7 +26,7 @@ describe('ErrorBoundary', () => {
 
   test('renders children when no error occurs', () => {
     render(
-      <ErrorBoundary fallback={<div>Fallback</div>}>
+      <ErrorBoundary resetKey="/a" fallback={<div>Fallback</div>}>
         <div>Child content</div>
       </ErrorBoundary>
     );
@@ -32,7 +37,7 @@ describe('ErrorBoundary', () => {
 
   test('renders fallback when a child throws synchronously', () => {
     render(
-      <ErrorBoundary fallback={<div>Fallback</div>}>
+      <ErrorBoundary resetKey="/a" fallback={<div>Fallback</div>}>
         <ThrowingComponent />
       </ErrorBoundary>
     );
@@ -47,7 +52,7 @@ describe('ErrorBoundary', () => {
     );
 
     render(
-      <ErrorBoundary fallback={<div>Recovery UI</div>}>
+      <ErrorBoundary resetKey="/a" fallback={<div>Recovery UI</div>}>
         <Suspense fallback={<div>Loading</div>}>
           <FailingLazyComponent />
         </Suspense>
@@ -58,5 +63,59 @@ describe('ErrorBoundary', () => {
       expect(screen.getByText('Recovery UI')).toBeInTheDocument();
     });
     expect(screen.queryByText('Loading')).not.toBeInTheDocument();
+  });
+
+  test('shows the children again when resetKey changes after an error', () => {
+    const { rerender } = render(
+      <ErrorBoundary resetKey="/a" fallback={<div>Fallback</div>}>
+        <MaybeThrowing shouldThrow={true} />
+      </ErrorBoundary>
+    );
+    expect(screen.getByText('Fallback')).toBeInTheDocument();
+
+    rerender(
+      <ErrorBoundary resetKey="/b" fallback={<div>Fallback</div>}>
+        <MaybeThrowing shouldThrow={false} />
+      </ErrorBoundary>
+    );
+
+    expect(screen.getByText('Child content')).toBeInTheDocument();
+    expect(screen.queryByText('Fallback')).not.toBeInTheDocument();
+  });
+
+  test('keeps the fallback while resetKey stays the same', () => {
+    const { rerender } = render(
+      <ErrorBoundary resetKey="/a" fallback={<div>Fallback</div>}>
+        <MaybeThrowing shouldThrow={true} />
+      </ErrorBoundary>
+    );
+
+    rerender(
+      <ErrorBoundary resetKey="/a" fallback={<div>Fallback</div>}>
+        <MaybeThrowing shouldThrow={false} />
+      </ErrorBoundary>
+    );
+
+    expect(screen.getByText('Fallback')).toBeInTheDocument();
+  });
+
+  test('catches an error once when the new page throws right after the path changes', () => {
+    const { rerender } = render(
+      <ErrorBoundary resetKey="/a" fallback={<div>Fallback</div>}>
+        <MaybeThrowing shouldThrow={false} />
+      </ErrorBoundary>
+    );
+
+    rerender(
+      <ErrorBoundary resetKey="/b" fallback={<div>Fallback</div>}>
+        <MaybeThrowing shouldThrow={true} />
+      </ErrorBoundary>
+    );
+
+    expect(screen.getByText('Fallback')).toBeInTheDocument();
+    const caughtLogs = consoleErrorSpy.mock.calls.filter(
+      call => call[0] === 'ErrorBoundary caught an error:'
+    );
+    expect(caughtLogs).toHaveLength(1);
   });
 });
