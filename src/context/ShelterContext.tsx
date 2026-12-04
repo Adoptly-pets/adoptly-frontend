@@ -2,7 +2,7 @@ import { ReactNode, useState, useEffect } from 'react';
 import { getMyShelter, ShelterResponse } from '../services/shelter';
 import { ShelterContext, ShelterState } from './useShelter';
 
-export const ShelterProvider = ({ children }: { children: ReactNode }) => {
+export const ShelterProvider = (props: { children: ReactNode }) => {
   const [shelterState, setShelterState] = useState<ShelterState>({
     status: 'loading',
   });
@@ -31,7 +31,7 @@ export const ShelterProvider = ({ children }: { children: ReactNode }) => {
 
   return (
     <ShelterContext.Provider value={{ shelterState, setShelter }}>
-      {children}
+      {props.children}
     </ShelterContext.Provider>
   );
 };

@@ -98,4 +98,24 @@ describe('ErrorBoundary', () => {
 
     expect(screen.getByText('Fallback')).toBeInTheDocument();
   });
+
+  test('catches an error once when the new page throws right after the path changes', () => {
+    const { rerender } = render(
+      <ErrorBoundary resetKey="/a" fallback={<div>Fallback</div>}>
+        <MaybeThrowing shouldThrow={false} />
+      </ErrorBoundary>
+    );
+
+    rerender(
+      <ErrorBoundary resetKey="/b" fallback={<div>Fallback</div>}>
+        <MaybeThrowing shouldThrow={true} />
+      </ErrorBoundary>
+    );
+
+    expect(screen.getByText('Fallback')).toBeInTheDocument();
+    const caughtLogs = consoleErrorSpy.mock.calls.filter(
+      call => call[0] === 'ErrorBoundary caught an error:'
+    );
+    expect(caughtLogs).toHaveLength(1);
+  });
 });

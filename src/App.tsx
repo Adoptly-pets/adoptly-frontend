@@ -19,7 +19,8 @@ const ErrorFallback = () => {
 };
 
 // Clears the error when the path changes, so the fallback goes away after the
-// user leaves a broken page. Pages are not remounted.
+// user leaves a broken page. Unlike key={pathname}, normal navigation does not
+// remount the pages.
 const RouteErrorBoundary = () => {
   const location = useLocation();
   return (
