@@ -23,8 +23,9 @@ import {
   toShelterProfileFormValues,
   type ShelterProfileFormValues,
 } from '../../../utils/shelterRequest';
+import { useShelter } from '../../../context/useShelter';
 
-type Status = 'form' | 'submitting' | 'sent';
+type Status = 'form' | 'submitting';
 type ShelterProfileFormData = ShelterProfileFormValues & {
   consent: boolean;
   photo?: File | null;
@@ -57,6 +58,7 @@ const ShelterProfileForm = (props: ShelterProfileFormProps) => {
   const [photoUrl, setPhotoUrl] = useState(
     savedShelter ? savedShelter.photoUrl : null
   );
+  const { setShelter } = useShelter();
   const {
     register,
     handleSubmit,
@@ -157,15 +159,17 @@ const ShelterProfileForm = (props: ShelterProfileFormProps) => {
       return;
     }
     localStorage.removeItem(DRAFT);
+    let shelter = created;
     if (photo) {
       try {
-        await uploadShelterLogo(created.slug, photo);
+        shelter = await uploadShelterLogo(created.slug, photo);
       } catch (error) {
         // TODO: tell the user the photo was not uploaded (UX not decided yet)
         console.error('uploadShelterLogo failed:', error);
       }
     }
-    setStatus('sent');
+    // The page re-creates the form in edit mode for the stored shelter
+    setShelter(shelter);
   };
 
   const onSaveChanges = async (data: ShelterProfileFormData) => {
@@ -177,6 +181,7 @@ const ShelterProfileForm = (props: ShelterProfileFormProps) => {
     setStatus('submitting');
 
     let savedValues: ShelterProfileFormValues = rest;
+
     if (dataChanged) {
       try {
         const updated = await updateShelterProfile(
@@ -184,6 +189,7 @@ const ShelterProfileForm = (props: ShelterProfileFormProps) => {
           toCreateShelterRequest(rest)
         );
         savedValues = toShelterProfileFormValues(updated);
+        setShelter(updated);
       } catch (error) {
         setStatus('form');
         setServerError(
@@ -203,6 +209,7 @@ const ShelterProfileForm = (props: ShelterProfileFormProps) => {
       try {
         const withNewPhoto = await uploadShelterLogo(savedShelter.slug, photo);
         setPhotoUrl(withNewPhoto.photoUrl);
+        setShelter(withNewPhoto);
       } catch (error) {
         photoFailed = true;
         setServerError(t('shelter.pages.profile.photoNotSaved'));
@@ -226,9 +233,9 @@ const ShelterProfileForm = (props: ShelterProfileFormProps) => {
       onSubmit={handleSubmit(hasSavedProfile ? onSaveChanges : onSubmit)}
       noValidate
     >
-      {status === 'sent' && (
+      {savedShelter && savedShelter.status === 'PENDING' && (
         <div className={styles.reviewBanner}>
-          {t('shelter.pages.profile.sentMessage')}
+          {t('shelter.pages.profile.underReview')}
         </div>
       )}
       <h1>{t('shelter.pages.profile.title')}</h1>

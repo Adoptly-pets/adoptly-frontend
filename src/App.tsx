@@ -18,12 +18,13 @@ const ErrorFallback = () => {
   );
 };
 
-// Remounts ErrorBoundary on route change so its hasError state resets —
-// prevents fallback from getting stuck after user navigates away from a failed route.
+// Clears the error when the path changes, so the fallback goes away after the
+// user leaves a broken page. Unlike key={pathname}, it does not remount the
+// whole tree, so shared layouts such as ShelterLayout keep their state.
 const RouteErrorBoundary = () => {
   const location = useLocation();
   return (
-    <ErrorBoundary key={location.pathname} fallback={<ErrorFallback />}>
+    <ErrorBoundary resetKey={location.pathname} fallback={<ErrorFallback />}>
       <AppRoutes />
     </ErrorBoundary>
   );

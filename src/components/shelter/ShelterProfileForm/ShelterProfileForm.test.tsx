@@ -20,6 +20,12 @@ jest.mock('../../../services/shelter', () => ({
   uploadShelterLogo: jest.fn(),
 }));
 
+// The form only stores the shelter in the context; the provider has its own tests
+const mockSetShelter = jest.fn();
+jest.mock('../../../context/useShelter', () => ({
+  useShelter: () => ({ setShelter: mockSetShelter }),
+}));
+
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key: string) => key,
@@ -84,7 +90,7 @@ const mockedUpload = uploadShelterLogo as jest.MockedFunction<
   typeof uploadShelterLogo
 >;
 
-// Only the slug is used from the create response
+// Only the slug is read from the create response
 const createdShelter = { slug: 'happypaws' } as ShelterResponse;
 
 const savedShelter: ShelterResponse = {
@@ -259,7 +265,7 @@ describe('ShelterProfileForm', () => {
     expect(description).toHaveValue('hello');
   });
 
-  test('valid submit sends the request in the backend format and shows sent banner', async () => {
+  test('valid submit sends the request in the backend format', async () => {
     renderForm();
     fillValidForm();
 
@@ -280,12 +286,6 @@ describe('ShelterProfileForm', () => {
       contactLastName: '',
       contactPhone: '+380671234567',
     });
-
-    await waitFor(() => {
-      expect(
-        screen.getByText('shelter.pages.profile.sentMessage')
-      ).toBeInTheDocument();
-    });
   });
 
   test('does not upload a photo when none is selected', async () => {
@@ -294,12 +294,32 @@ describe('ShelterProfileForm', () => {
 
     fireEvent.click(getSubmitButton());
 
-    await waitFor(() => {
-      expect(
-        screen.getByText('shelter.pages.profile.sentMessage')
-      ).toBeInTheDocument();
-    });
+    await waitFor(() => expect(mockSetShelter).toHaveBeenCalled());
     expect(mockedUpload).not.toHaveBeenCalled();
+  });
+
+  test('stores the created shelter in the context', async () => {
+    renderForm();
+    fillValidForm();
+
+    fireEvent.click(getSubmitButton());
+
+    await waitFor(() =>
+      expect(mockSetShelter).toHaveBeenCalledWith(createdShelter)
+    );
+  });
+
+  test('stores the shelter with the logo when the photo is uploaded', async () => {
+    renderForm();
+    fillValidForm();
+    selectPhoto(photoFile);
+
+    fireEvent.click(getSubmitButton());
+
+    await waitFor(() =>
+      expect(mockSetShelter).toHaveBeenCalledWith(shelterWithNewLogo)
+    );
+    expect(mockSetShelter).toHaveBeenCalledTimes(1);
   });
 
   test('uploads the selected photo with the slug of the created shelter', async () => {
@@ -311,11 +331,6 @@ describe('ShelterProfileForm', () => {
 
     await waitFor(() => {
       expect(mockedUpload).toHaveBeenCalledWith('happypaws', photoFile);
-    });
-    await waitFor(() => {
-      expect(
-        screen.getByText('shelter.pages.profile.sentMessage')
-      ).toBeInTheDocument();
     });
   });
 
@@ -334,20 +349,14 @@ describe('ShelterProfileForm', () => {
 
     await waitFor(() => expect(mockedUpload).toHaveBeenCalled());
     expect(getSubmitButton()).toBeDisabled();
-    expect(
-      screen.queryByText('shelter.pages.profile.sentMessage')
-    ).not.toBeInTheDocument();
+    expect(mockSetShelter).not.toHaveBeenCalled();
 
     finishUpload();
 
-    await waitFor(() => {
-      expect(
-        screen.getByText('shelter.pages.profile.sentMessage')
-      ).toBeInTheDocument();
-    });
+    await waitFor(() => expect(mockSetShelter).toHaveBeenCalled());
   });
 
-  test('shows sent banner and clears the draft when the photo upload fails', async () => {
+  test('stores the created shelter and clears the draft when the photo upload fails', async () => {
     const consoleError = jest
       .spyOn(console, 'error')
       .mockImplementation(() => {});
@@ -358,11 +367,9 @@ describe('ShelterProfileForm', () => {
 
     fireEvent.click(getSubmitButton());
 
-    await waitFor(() => {
-      expect(
-        screen.getByText('shelter.pages.profile.sentMessage')
-      ).toBeInTheDocument();
-    });
+    await waitFor(() =>
+      expect(mockSetShelter).toHaveBeenCalledWith(createdShelter)
+    );
     expect(mockedCreate).toHaveBeenCalledTimes(1);
     expect(localStorage.getItem('shelter-profile-draft')).toBeNull();
     expect(consoleError).toHaveBeenCalledWith(
@@ -388,10 +395,8 @@ describe('ShelterProfileForm', () => {
         'errors.serverError'
       );
       expect(mockedUpload).not.toHaveBeenCalled();
+      expect(mockSetShelter).not.toHaveBeenCalled();
       expect(localStorage.getItem('shelter-profile-draft')).not.toBeNull();
-      expect(
-        screen.queryByText('shelter.pages.profile.sentMessage')
-      ).not.toBeInTheDocument();
       expect(getSubmitButton()).toBeEnabled();
       consoleError.mockRestore();
     });
@@ -471,6 +476,22 @@ describe('ShelterProfileForm', () => {
       await waitFor(() => expect(getSaveChangesButton()).toBeDisabled());
     });
 
+    test('says the profile is under review while the shelter is pending', () => {
+      renderForm(savedShelter);
+
+      expect(
+        screen.getByText('shelter.pages.profile.underReview')
+      ).toBeInTheDocument();
+    });
+
+    test('does not say the profile is under review once it is reviewed', () => {
+      renderForm({ ...savedShelter, status: 'APPROVED' });
+
+      expect(
+        screen.queryByText('shelter.pages.profile.underReview')
+      ).not.toBeInTheDocument();
+    });
+
     test('enables the button after a photo is picked', async () => {
       renderForm(savedShelter);
 
@@ -512,6 +533,7 @@ describe('ShelterProfileForm', () => {
         );
         expect(mockedUpload).not.toHaveBeenCalled();
         expect(mockedCreate).not.toHaveBeenCalled();
+        expect(mockSetShelter).toHaveBeenCalledWith(updatedShelter);
         expect(getSaveChangesButton()).toBeDisabled();
       });
 
@@ -529,6 +551,9 @@ describe('ShelterProfileForm', () => {
           mockedUpload.mock.invocationCallOrder[0]
         );
         await waitFor(() => expect(getSaveChangesButton()).toBeDisabled());
+        // The logo response is the newest version of the shelter
+        expect(mockSetShelter).toHaveBeenCalledWith(updatedShelter);
+        expect(mockSetShelter).toHaveBeenLastCalledWith(shelterWithNewLogo);
       });
 
       test('shows the logo from the server after the upload', async () => {
@@ -608,6 +633,7 @@ describe('ShelterProfileForm', () => {
           )
         );
         expect(mockedUpload).not.toHaveBeenCalled();
+        expect(mockSetShelter).not.toHaveBeenCalled();
         expect(getNameInput()).toHaveValue('New name');
         expect(getSaveChangesButton()).toBeEnabled();
         expect(screen.getByRole('status')).toBeEmptyDOMElement();
@@ -631,6 +657,9 @@ describe('ShelterProfileForm', () => {
           )
         );
         expect(screen.getByRole('status')).toBeEmptyDOMElement();
+        // Only the saved data reaches the context
+        expect(mockSetShelter).toHaveBeenCalledTimes(1);
+        expect(mockSetShelter).toHaveBeenCalledWith(updatedShelter);
         await waitFor(() => expect(getSaveChangesButton()).toBeEnabled());
 
         fireEvent.click(getSaveChangesButton());
