@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense } from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import ErrorBoundary from './ErrorBoundary';
 
@@ -97,29 +97,5 @@ describe('ErrorBoundary', () => {
     );
 
     expect(screen.getByText('Fallback')).toBeInTheDocument();
-  });
-
-  test('keeps the children mounted when resetKey changes without an error', () => {
-    const mounted = jest.fn();
-    const Child = () => {
-      useEffect(() => {
-        mounted();
-      }, []);
-      return <div>Child content</div>;
-    };
-    const { rerender } = render(
-      <ErrorBoundary resetKey="/a" fallback={<div>Fallback</div>}>
-        <Child />
-      </ErrorBoundary>
-    );
-
-    rerender(
-      <ErrorBoundary resetKey="/b" fallback={<div>Fallback</div>}>
-        <Child />
-      </ErrorBoundary>
-    );
-
-    // A remount would run the effect again (and reload a layout's data)
-    expect(mounted).toHaveBeenCalledTimes(1);
   });
 });

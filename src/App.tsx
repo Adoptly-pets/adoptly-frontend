@@ -18,8 +18,8 @@ const ErrorFallback = () => {
   );
 };
 
-// Remounts ErrorBoundary on route change so its hasError state resets —
-// prevents fallback from getting stuck after user navigates away from a failed route.
+// Clears the error when the path changes, so the fallback goes away after the
+// user leaves a broken page. Pages are not remounted.
 const RouteErrorBoundary = () => {
   const location = useLocation();
   return (
