@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import AddPetPage from './AddPetPage';
 import { createPet } from '../../../services/pets';
-import { useShelter } from '../../../context/useShelter';
+import { useShelter, type ShelterState } from '../../../context/useShelter';
 import type { ShelterResponse } from '../../../services/shelter';
 
 jest.mock('../../../services/pets');
@@ -98,13 +98,69 @@ const ARRIVAL_FUTURE = 'shelter.pages.addPet.errors.arrivalFuture';
 describe('AddPetPage', () => {
   beforeEach(() => {
     mockCreatePet.mockClear();
-    // Only the id is read from the shelter
+    // Only the id and status are read from the shelter
     mockedUseShelter.mockReturnValue({
       shelterState: {
         status: 'success',
-        shelter: { id: 7 } as ShelterResponse,
+        shelter: { id: 7, status: 'APPROVED' } as ShelterResponse,
       },
       setShelter: jest.fn(),
+    });
+  });
+
+  describe('without a shelter to add the pet to', () => {
+    const mockShelterState = (shelterState: ShelterState) =>
+      mockedUseShelter.mockReturnValue({ shelterState, setShelter: jest.fn() });
+
+    const querySubmitButton = () =>
+      screen.queryByRole('button', { name: 'shelter.pages.addPet.submit' });
+
+    test('shows a loading message while the shelter is loading', () => {
+      mockShelterState({ status: 'loading' });
+
+      renderPage();
+
+      expect(screen.getByText('common.loading')).toBeInTheDocument();
+      expect(querySubmitButton()).not.toBeInTheDocument();
+    });
+
+    test('shows an error when the shelter is not loaded', () => {
+      mockShelterState({ status: 'error' });
+
+      renderPage();
+
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'shelter.pages.addPet.errors.shelterLoadError'
+      );
+      expect(querySubmitButton()).not.toBeInTheDocument();
+    });
+
+    test('asks to fill in the profile when there is no shelter yet', () => {
+      mockShelterState({ status: 'success', shelter: null });
+
+      renderPage();
+
+      expect(
+        screen.getByText(/shelter\.pages\.addPet\.noProfile/)
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('link', { name: 'shelter.pages.addPet.goToProfile' })
+      ).toHaveAttribute('href', '/uk/shelter/profile');
+      expect(querySubmitButton()).not.toBeInTheDocument();
+    });
+
+    test('says pets can be added after the review while the profile is pending', () => {
+      mockShelterState({
+        status: 'success',
+        shelter: { id: 7, status: 'PENDING' } as ShelterResponse,
+      });
+
+      renderPage();
+
+      expect(
+        screen.getByText('shelter.pages.addPet.profileUnderReview')
+      ).toBeInTheDocument();
+      expect(querySubmitButton()).not.toBeInTheDocument();
     });
   });
 

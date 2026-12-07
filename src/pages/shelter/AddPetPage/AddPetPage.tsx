@@ -122,6 +122,31 @@ const AddPetPage = () => {
     }
   };
 
+  if (shelterState.status === 'loading') {
+    return <p>{t('loading')}</p>;
+  }
+
+  if (shelterState.status === 'error') {
+    return (
+      <p role="alert">{t('shelter.pages.addPet.errors.shelterLoadError')}</p>
+    );
+  }
+
+  if (shelter === null) {
+    return (
+      <p role="alert">
+        {t('shelter.pages.addPet.noProfile')}
+        <Link to={langLink('/shelter/profile')}>
+          {t('shelter.pages.addPet.goToProfile')}
+        </Link>
+      </p>
+    );
+  }
+
+  if (shelterState.shelter?.status === 'PENDING') {
+    return <p>{t('shelter.pages.addPet.profileUnderReview')}</p>;
+  }
+
   return (
     <div>
       <div className={styles.header}>

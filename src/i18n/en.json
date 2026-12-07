@@ -389,6 +389,9 @@
       "addPet": {
         "title": "Add pet",
         "backToList": "Back to list",
+        "noProfile": "To add a pet, first fill in the shelter profile.",
+        "goToProfile": "Go to profile",
+        "profileUnderReview": "You can add pets once your profile is reviewed.",
         "fields": {
           "name": "Pet name",
           "species": "Species",
@@ -427,7 +430,8 @@
           "ageMonthsRange": "Enter an age from 0 to 11 months",
           "sizeRequired": "Select the dog's size",
           "arrivalIncomplete": "Select both the month and the year",
-          "arrivalFuture": "The date can't be in the future"
+          "arrivalFuture": "The date can't be in the future",
+          "shelterLoadError": "Couldn't load the shelter details. Please reload the page."
         },
         "options": {
           "species": {
