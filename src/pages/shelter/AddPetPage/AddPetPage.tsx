@@ -8,6 +8,7 @@ import { Gender, Species, AgeUnit, Size } from '../../../types/pet';
 import { useEffect, useState } from 'react';
 import { ageToBirthDate } from '../../../utils/ageToBirthDate';
 import { createPet } from '../../../services/pets';
+import { useShelter } from '../../../context/useShelter';
 
 type AddPetFormData = {
   name: string;
@@ -34,6 +35,9 @@ const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
 
 const AddPetPage = () => {
   const { t, i18n } = useTranslation();
+  const { shelterState } = useShelter();
+  const shelter =
+    shelterState.status === 'success' ? shelterState.shelter : null;
   const [serverError, setServerError] = useState(false);
   const [savedName, setSavedName] = useState<string | null>(null);
   // Month names come from the browser in the current language
@@ -100,11 +104,12 @@ const AddPetPage = () => {
   };
 
   const onDataSubmit = async (data: AddPetFormData) => {
+    if (shelter === null) return;
     setServerError(false);
     setSavedName(null);
     const { ageValue, ageUnit, ...rest } = data;
     try {
-      await createPet({
+      await createPet(shelter.id, {
         ...rest,
         species: rest.species as Species,
         gender: rest.gender as Gender,

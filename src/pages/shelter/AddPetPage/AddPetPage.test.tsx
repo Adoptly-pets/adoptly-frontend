@@ -3,9 +3,14 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import AddPetPage from './AddPetPage';
 import { createPet } from '../../../services/pets';
+import { useShelter } from '../../../context/useShelter';
+import type { ShelterResponse } from '../../../services/shelter';
 
 jest.mock('../../../services/pets');
 const mockCreatePet = createPet as jest.MockedFunction<typeof createPet>;
+
+jest.mock('../../../context/useShelter');
+const mockedUseShelter = useShelter as jest.MockedFunction<typeof useShelter>;
 
 // Appends count or name so the counter and saved message can be asserted
 jest.mock('react-i18next', () => ({
@@ -93,6 +98,14 @@ const ARRIVAL_FUTURE = 'shelter.pages.addPet.errors.arrivalFuture';
 describe('AddPetPage', () => {
   beforeEach(() => {
     mockCreatePet.mockClear();
+    // Only the id is read from the shelter
+    mockedUseShelter.mockReturnValue({
+      shelterState: {
+        status: 'success',
+        shelter: { id: 7 } as ShelterResponse,
+      },
+      setShelter: jest.fn(),
+    });
   });
 
   test('fields are reachable by their labels', () => {
@@ -368,7 +381,7 @@ describe('AddPetPage', () => {
 
       expect(querySizeSelect()).not.toBeInTheDocument();
       expect(mockCreatePet).toHaveBeenCalledTimes(1);
-      expect(mockCreatePet.mock.calls[0][0]).not.toHaveProperty('size');
+      expect(mockCreatePet.mock.calls[0][1]).not.toHaveProperty('size');
     });
   });
 
@@ -428,7 +441,7 @@ describe('AddPetPage', () => {
       await submit();
 
       expect(mockCreatePet).toHaveBeenCalledTimes(1);
-      expect(mockCreatePet.mock.calls[0][0]).toMatchObject({
+      expect(mockCreatePet.mock.calls[0][1]).toMatchObject({
         isSterilized: expected,
       });
     });
@@ -502,7 +515,7 @@ describe('AddPetPage', () => {
       await submit();
 
       expect(mockCreatePet).toHaveBeenCalledTimes(1);
-      expect(mockCreatePet.mock.calls[0][0]).toMatchObject({
+      expect(mockCreatePet.mock.calls[0][1]).toMatchObject({
         arrivalMonth: 11,
         arrivalYear: 2026,
       });
@@ -513,6 +526,15 @@ describe('AddPetPage', () => {
     const getSubmitButton = () =>
       screen.getByRole('button', { name: 'shelter.pages.addPet.submit' });
 
+    test('creates the pet for the shelter from the dashboard', async () => {
+      renderPage();
+
+      await fillRequiredFields();
+      await submit();
+
+      expect(mockCreatePet).toHaveBeenCalledWith(7, expect.any(Object));
+    });
+
     test('sends birth date instead of age', async () => {
       jest.useFakeTimers({ advanceTimers: true });
       jest.setSystemTime(new Date(2026, 10, 15)); // 15 November 2026
@@ -521,7 +543,7 @@ describe('AddPetPage', () => {
       await fillRequiredFields(); // age: 3 years
       await submit();
 
-      const payload = mockCreatePet.mock.calls[0][0];
+      const payload = mockCreatePet.mock.calls[0][1];
       expect(payload).toMatchObject({ birthYear: 2023, birthMonth: 11 });
       expect(payload).not.toHaveProperty('ageValue');
       expect(payload).not.toHaveProperty('ageUnit');
@@ -536,7 +558,7 @@ describe('AddPetPage', () => {
       await userEvent.type(getDescription(), '  ');
       await submit();
 
-      expect(mockCreatePet.mock.calls[0][0]).toMatchObject({
+      expect(mockCreatePet.mock.calls[0][1]).toMatchObject({
         name: 'Murka',
         description: 'Calm cat',
       });
@@ -548,7 +570,7 @@ describe('AddPetPage', () => {
       await fillRequiredFields();
       await submit();
 
-      const payload = mockCreatePet.mock.calls[0][0];
+      const payload = mockCreatePet.mock.calls[0][1];
       expect(payload.breed).toBeUndefined();
       expect(payload.adoptionConditions).toBeUndefined();
     });
@@ -563,7 +585,7 @@ describe('AddPetPage', () => {
       );
       await submit();
 
-      expect(mockCreatePet.mock.calls[0][0]).toMatchObject({
+      expect(mockCreatePet.mock.calls[0][1]).toMatchObject({
         breed: 'Siamese',
       });
     });
