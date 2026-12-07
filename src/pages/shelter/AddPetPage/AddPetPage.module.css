@@ -198,3 +198,14 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Same look as the review banner in the shelter profile form */
+.reviewBanner {
+  padding: 16px 20px;
+  border-radius: var(--radius-md);
+  background-color: #e8f5e9;
+  color: #1b5e20;
+  font-family: var(--font-primary);
+  font-size: 15px;
+  line-height: 1.4;
+}

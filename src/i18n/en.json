@@ -391,7 +391,7 @@
         "backToList": "Back to list",
         "noProfile": "To add a pet, first fill in the shelter profile.",
         "goToProfile": "Go to profile",
-        "profileUnderReview": "You can add pets once your profile is reviewed.",
+        "profileUnderReview": "You will be able to add pets once the Adoptly team has reviewed your profile.",
         "fields": {
           "name": "Pet name",
           "species": "Species",

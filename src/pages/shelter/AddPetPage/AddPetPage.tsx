@@ -144,7 +144,11 @@ const AddPetPage = () => {
   }
 
   if (shelterState.shelter?.status === 'PENDING') {
-    return <p>{t('shelter.pages.addPet.profileUnderReview')}</p>;
+    return (
+      <p className={styles.reviewBanner}>
+        {t('shelter.pages.addPet.profileUnderReview')}
+      </p>
+    );
   }
 
   return (
