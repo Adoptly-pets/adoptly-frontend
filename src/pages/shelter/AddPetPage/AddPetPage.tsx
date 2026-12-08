@@ -138,8 +138,8 @@ const AddPetPage = () => {
 
   if (shelter === null) {
     return (
-      <p role="alert">
-        {t('shelter.pages.addPet.noProfile')}
+      <p>
+        {t('shelter.pages.addPet.noProfile')}{' '}
         <Link to={langLink('/shelter/profile')}>
           {t('shelter.pages.addPet.goToProfile')}
         </Link>
@@ -147,7 +147,7 @@ const AddPetPage = () => {
     );
   }
 
-  if (shelterState.shelter?.status === 'PENDING') {
+  if (shelter.status === 'PENDING') {
     return (
       <p className={styles.reviewBanner}>
         {t('shelter.pages.addPet.profileUnderReview')}
