@@ -3,9 +3,14 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import AddPetPage from './AddPetPage';
 import { createPet } from '../../../services/pets';
+import { useShelter, type ShelterState } from '../../../context/useShelter';
+import type { ShelterResponse } from '../../../services/shelter';
 
 jest.mock('../../../services/pets');
 const mockCreatePet = createPet as jest.MockedFunction<typeof createPet>;
+
+jest.mock('../../../context/useShelter');
+const mockedUseShelter = useShelter as jest.MockedFunction<typeof useShelter>;
 
 // Appends count or name so the counter and saved message can be asserted
 jest.mock('react-i18next', () => ({
@@ -93,6 +98,70 @@ const ARRIVAL_FUTURE = 'shelter.pages.addPet.errors.arrivalFuture';
 describe('AddPetPage', () => {
   beforeEach(() => {
     mockCreatePet.mockClear();
+    // Only the id and status are read from the shelter
+    mockedUseShelter.mockReturnValue({
+      shelterState: {
+        status: 'success',
+        shelter: { id: 7, status: 'APPROVED' } as ShelterResponse,
+      },
+      setShelter: jest.fn(),
+    });
+  });
+
+  describe('without a shelter to add the pet to', () => {
+    const mockShelterState = (shelterState: ShelterState) =>
+      mockedUseShelter.mockReturnValue({ shelterState, setShelter: jest.fn() });
+
+    const querySubmitButton = () =>
+      screen.queryByRole('button', { name: 'shelter.pages.addPet.submit' });
+
+    test('shows a loading message while the shelter is loading', () => {
+      mockShelterState({ status: 'loading' });
+
+      renderPage();
+
+      expect(screen.getByText('common.loading')).toBeInTheDocument();
+      expect(querySubmitButton()).not.toBeInTheDocument();
+    });
+
+    test('shows an error when the shelter is not loaded', () => {
+      mockShelterState({ status: 'error' });
+
+      renderPage();
+
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'shelter.pages.addPet.errors.shelterLoadError'
+      );
+      expect(querySubmitButton()).not.toBeInTheDocument();
+    });
+
+    test('asks to fill in the profile when there is no shelter yet', () => {
+      mockShelterState({ status: 'success', shelter: null });
+
+      renderPage();
+
+      expect(
+        screen.getByText(/shelter\.pages\.addPet\.noProfile/)
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('link', { name: 'shelter.pages.addPet.goToProfile' })
+      ).toHaveAttribute('href', '/uk/shelter/profile');
+      expect(querySubmitButton()).not.toBeInTheDocument();
+    });
+
+    test('says pets can be added after the review while the profile is pending', () => {
+      mockShelterState({
+        status: 'success',
+        shelter: { id: 7, status: 'PENDING' } as ShelterResponse,
+      });
+
+      renderPage();
+
+      expect(
+        screen.getByText('shelter.pages.addPet.profileUnderReview')
+      ).toBeInTheDocument();
+      expect(querySubmitButton()).not.toBeInTheDocument();
+    });
   });
 
   test('fields are reachable by their labels', () => {
@@ -368,7 +437,7 @@ describe('AddPetPage', () => {
 
       expect(querySizeSelect()).not.toBeInTheDocument();
       expect(mockCreatePet).toHaveBeenCalledTimes(1);
-      expect(mockCreatePet.mock.calls[0][0]).not.toHaveProperty('size');
+      expect(mockCreatePet.mock.calls[0][1]).not.toHaveProperty('size');
     });
   });
 
@@ -428,7 +497,7 @@ describe('AddPetPage', () => {
       await submit();
 
       expect(mockCreatePet).toHaveBeenCalledTimes(1);
-      expect(mockCreatePet.mock.calls[0][0]).toMatchObject({
+      expect(mockCreatePet.mock.calls[0][1]).toMatchObject({
         isSterilized: expected,
       });
     });
@@ -502,7 +571,7 @@ describe('AddPetPage', () => {
       await submit();
 
       expect(mockCreatePet).toHaveBeenCalledTimes(1);
-      expect(mockCreatePet.mock.calls[0][0]).toMatchObject({
+      expect(mockCreatePet.mock.calls[0][1]).toMatchObject({
         arrivalMonth: 11,
         arrivalYear: 2026,
       });
@@ -513,6 +582,15 @@ describe('AddPetPage', () => {
     const getSubmitButton = () =>
       screen.getByRole('button', { name: 'shelter.pages.addPet.submit' });
 
+    test('creates the pet for the shelter from the dashboard', async () => {
+      renderPage();
+
+      await fillRequiredFields();
+      await submit();
+
+      expect(mockCreatePet).toHaveBeenCalledWith(7, expect.any(Object));
+    });
+
     test('sends birth date instead of age', async () => {
       jest.useFakeTimers({ advanceTimers: true });
       jest.setSystemTime(new Date(2026, 10, 15)); // 15 November 2026
@@ -521,7 +599,7 @@ describe('AddPetPage', () => {
       await fillRequiredFields(); // age: 3 years
       await submit();
 
-      const payload = mockCreatePet.mock.calls[0][0];
+      const payload = mockCreatePet.mock.calls[0][1];
       expect(payload).toMatchObject({ birthYear: 2023, birthMonth: 11 });
       expect(payload).not.toHaveProperty('ageValue');
       expect(payload).not.toHaveProperty('ageUnit');
@@ -536,7 +614,7 @@ describe('AddPetPage', () => {
       await userEvent.type(getDescription(), '  ');
       await submit();
 
-      expect(mockCreatePet.mock.calls[0][0]).toMatchObject({
+      expect(mockCreatePet.mock.calls[0][1]).toMatchObject({
         name: 'Murka',
         description: 'Calm cat',
       });
@@ -548,7 +626,7 @@ describe('AddPetPage', () => {
       await fillRequiredFields();
       await submit();
 
-      const payload = mockCreatePet.mock.calls[0][0];
+      const payload = mockCreatePet.mock.calls[0][1];
       expect(payload.breed).toBeUndefined();
       expect(payload.adoptionConditions).toBeUndefined();
     });
@@ -563,22 +641,69 @@ describe('AddPetPage', () => {
       );
       await submit();
 
-      expect(mockCreatePet.mock.calls[0][0]).toMatchObject({
+      expect(mockCreatePet.mock.calls[0][1]).toMatchObject({
         breed: 'Siamese',
       });
     });
 
-    test('shows an error and keeps the form when saving fails', async () => {
-      mockCreatePet.mockRejectedValueOnce(new Error('Network error'));
-      renderPage();
+    describe('when saving fails', () => {
+      // The page logs the failure; keep the test output clean
+      beforeEach(() => {
+        jest.spyOn(console, 'error').mockImplementation(() => {});
+      });
 
-      await fillRequiredFields();
-      await submit();
+      afterEach(() => {
+        jest.restoreAllMocks();
+      });
 
-      expect(await screen.findByRole('alert')).toHaveTextContent(
-        'errors.serverError'
-      );
-      expect(getNameInput()).toHaveValue('Murka');
+      test('shows a server error and keeps the form', async () => {
+        mockCreatePet.mockRejectedValueOnce({
+          type: 'server',
+          status: 500,
+          message: 'Server error',
+        });
+        renderPage();
+
+        await fillRequiredFields();
+        await submit();
+
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+          'errors.serverError'
+        );
+        expect(getNameInput()).toHaveValue('Murka');
+      });
+
+      test('shows a network error when there is no connection', async () => {
+        mockCreatePet.mockRejectedValueOnce({
+          type: 'network',
+          message: 'Network error',
+        });
+        renderPage();
+
+        await fillRequiredFields();
+        await submit();
+
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+          'errors.networkError'
+        );
+      });
+
+      test('hides the error after a successful retry', async () => {
+        mockCreatePet.mockRejectedValueOnce({
+          type: 'network',
+          message: 'Network error',
+        });
+        renderPage();
+
+        await fillRequiredFields();
+        await submit();
+        await screen.findByRole('alert');
+        await submit();
+
+        await waitFor(() =>
+          expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+        );
+      });
     });
 
     test('disables the save button while saving', async () => {
@@ -634,7 +759,12 @@ describe('AddPetPage', () => {
     });
 
     test('shows no saved message when saving fails', async () => {
-      mockCreatePet.mockRejectedValueOnce(new Error('Network error'));
+      jest.spyOn(console, 'error').mockImplementation(() => {});
+      mockCreatePet.mockRejectedValueOnce({
+        type: 'server',
+        status: 500,
+        message: 'Server error',
+      });
       renderPage();
 
       await fillRequiredFields();
@@ -642,6 +772,7 @@ describe('AddPetPage', () => {
 
       expect(await screen.findByRole('alert')).toBeInTheDocument();
       expect(screen.getByRole('status')).toBeEmptyDOMElement();
+      jest.restoreAllMocks();
     });
   });
 });

@@ -5,7 +5,7 @@ import Button from '../../components/Button/Button';
 import { useAuth } from '../../context/useAuth';
 import { useTranslation } from 'react-i18next';
 import { chooseRole } from '../../services/auth';
-import { isApiError } from '../../services/api';
+import { isNetworkError } from '../../services/api';
 import { Navigate } from 'react-router-dom';
 import { getPostLoginPath, langLink } from '../../utils/routing';
 
@@ -31,7 +31,7 @@ const ChooseRolePage = () => {
         response.userInfo
       );
     } catch (err) {
-      if (isApiError(err) && err.type === 'network') {
+      if (isNetworkError(err)) {
         setError('errors.networkError');
         return;
       }

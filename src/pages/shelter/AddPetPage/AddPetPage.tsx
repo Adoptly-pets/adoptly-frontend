@@ -8,6 +8,8 @@ import { Gender, Species, AgeUnit, Size } from '../../../types/pet';
 import { useEffect, useState } from 'react';
 import { ageToBirthDate } from '../../../utils/ageToBirthDate';
 import { createPet } from '../../../services/pets';
+import { useShelter } from '../../../context/useShelter';
+import { isNetworkError } from '../../../services/api';
 
 type AddPetFormData = {
   name: string;
@@ -34,7 +36,10 @@ const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
 
 const AddPetPage = () => {
   const { t, i18n } = useTranslation();
-  const [serverError, setServerError] = useState(false);
+  const { shelterState } = useShelter();
+  const shelter =
+    shelterState.status === 'success' ? shelterState.shelter : null;
+  const [serverError, setServerError] = useState<string | null>(null);
   const [savedName, setSavedName] = useState<string | null>(null);
   // Month names come from the browser in the current language
   const monthFormat = new Intl.DateTimeFormat(i18n.language, {
@@ -100,11 +105,12 @@ const AddPetPage = () => {
   };
 
   const onDataSubmit = async (data: AddPetFormData) => {
-    setServerError(false);
+    if (shelter === null) return;
+    setServerError(null);
     setSavedName(null);
     const { ageValue, ageUnit, ...rest } = data;
     try {
-      await createPet({
+      await createPet(shelter.id, {
         ...rest,
         species: rest.species as Species,
         gender: rest.gender as Gender,
@@ -112,10 +118,42 @@ const AddPetPage = () => {
       });
       setSavedName(data.name);
       reset();
-    } catch {
-      setServerError(true);
+    } catch (error) {
+      setServerError(
+        t(isNetworkError(error) ? 'errors.networkError' : 'errors.serverError')
+      );
+      console.error('Error creating pet:', error);
     }
   };
+
+  if (shelterState.status === 'loading') {
+    return <p>{t('common.loading')}</p>;
+  }
+
+  if (shelterState.status === 'error') {
+    return (
+      <p role="alert">{t('shelter.pages.addPet.errors.shelterLoadError')}</p>
+    );
+  }
+
+  if (shelter === null) {
+    return (
+      <p>
+        {t('shelter.pages.addPet.noProfile')}{' '}
+        <Link to={langLink('/shelter/profile')}>
+          {t('shelter.pages.addPet.goToProfile')}
+        </Link>
+      </p>
+    );
+  }
+
+  if (shelter.status === 'PENDING') {
+    return (
+      <p className={styles.reviewBanner}>
+        {t('shelter.pages.addPet.profileUnderReview')}
+      </p>
+    );
+  }
 
   return (
     <div>
@@ -419,7 +457,7 @@ const AddPetPage = () => {
         </div>
         {serverError && (
           <p className={styles.error} role="alert">
-            {t('errors.serverError')}
+            {serverError}
           </p>
         )}
       </form>

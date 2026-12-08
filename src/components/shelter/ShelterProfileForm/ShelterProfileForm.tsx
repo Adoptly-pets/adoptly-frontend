@@ -17,7 +17,7 @@ import {
   uploadShelterLogo,
   type ShelterResponse,
 } from '../../../services/shelter';
-import { isApiError } from '../../../services/api';
+import { isNetworkError } from '../../../services/api';
 import {
   toCreateShelterRequest,
   toShelterProfileFormValues,
@@ -149,11 +149,7 @@ const ShelterProfileForm = (props: ShelterProfileFormProps) => {
     } catch (error) {
       setStatus('form');
       setServerError(
-        t(
-          isApiError(error) && error.type === 'network'
-            ? 'errors.networkError'
-            : 'errors.serverError'
-        )
+        t(isNetworkError(error) ? 'errors.networkError' : 'errors.serverError')
       );
       console.error('createShelterProfile failed:', error);
       return;
@@ -194,9 +190,7 @@ const ShelterProfileForm = (props: ShelterProfileFormProps) => {
         setStatus('form');
         setServerError(
           t(
-            isApiError(error) && error.type === 'network'
-              ? 'errors.networkError'
-              : 'errors.serverError'
+            isNetworkError(error) ? 'errors.networkError' : 'errors.serverError'
           )
         );
         console.error('updateShelterProfile failed:', error);
