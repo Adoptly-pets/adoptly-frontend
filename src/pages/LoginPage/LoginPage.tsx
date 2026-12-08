@@ -8,7 +8,7 @@ import FormDivider from '../../components/FormDivider/FormDivider';
 import GoogleAuthContainer from '../../components/GoogleAuthContainer/GoogleAuthContainer';
 import EmailConfirmModal from '../../components/EmailConfirmModal/EmailConfirmModal';
 import { loginWithEmail } from '../../services/auth';
-import { isApiError } from '../../services/api';
+import { isApiError, isNetworkError } from '../../services/api';
 import { HTTP_STATUS } from '../../constants/HTTP_STATUS';
 import styles from './LoginPage.module.css';
 import { useAuth } from '../../context/useAuth';
@@ -53,12 +53,12 @@ const LoginPage = () => {
       );
       navigate(langLink(getPostLoginPath(response.userInfo.role)));
     } catch (error) {
+      if (isNetworkError(error)) {
+        setServerError(t('login.networkError'));
+        console.error('Network error during login:', error);
+        return;
+      }
       if (isApiError(error)) {
-        if (error.type === 'network') {
-          setServerError(t('login.networkError'));
-          console.error('Network error during login:', error);
-          return;
-        }
         if (error.status === HTTP_STATUS.UNAUTHORIZED) {
           setServerError(t('login.invalidCredentials'));
           return;

@@ -19,6 +19,10 @@ export const isApiError = (error: unknown): error is ApiError => {
   );
 };
 
+// No response at all: no connection, server unreachable or request blocked
+export const isNetworkError = (error: unknown): boolean =>
+  isApiError(error) && error.type === 'network';
+
 export const apiClient = axios.create({
   baseURL: API_URL,
   headers: {

@@ -1,5 +1,5 @@
 import MockAdapter from 'axios-mock-adapter';
-import { apiClient, isApiError, type ApiError } from './api';
+import { apiClient, isApiError, isNetworkError, type ApiError } from './api';
 
 describe('apiClient response interceptor', () => {
   let mock: MockAdapter;
@@ -99,5 +99,25 @@ describe('isApiError', () => {
     expect(isApiError({ type: 'client' })).toBe(false);
     expect(isApiError({ message: 'oops' })).toBe(false);
     expect(isApiError({})).toBe(false);
+  });
+});
+
+describe('isNetworkError', () => {
+  test('returns true for a network ApiError', () => {
+    expect(isNetworkError({ type: 'network', message: 'offline' })).toBe(true);
+  });
+
+  test('returns false for a server or client ApiError', () => {
+    expect(
+      isNetworkError({ type: 'server', status: 500, message: 'oops' })
+    ).toBe(false);
+    expect(
+      isNetworkError({ type: 'client', status: 400, message: 'oops' })
+    ).toBe(false);
+  });
+
+  test('returns false for anything that is not an ApiError', () => {
+    expect(isNetworkError(new Error('boom'))).toBe(false);
+    expect(isNetworkError(null)).toBe(false);
   });
 });
