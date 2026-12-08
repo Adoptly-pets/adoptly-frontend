@@ -9,6 +9,7 @@ import { useEffect, useState } from 'react';
 import { ageToBirthDate } from '../../../utils/ageToBirthDate';
 import { createPet } from '../../../services/pets';
 import { useShelter } from '../../../context/useShelter';
+import { isNetworkError } from '../../../services/api';
 
 type AddPetFormData = {
   name: string;
@@ -38,7 +39,7 @@ const AddPetPage = () => {
   const { shelterState } = useShelter();
   const shelter =
     shelterState.status === 'success' ? shelterState.shelter : null;
-  const [serverError, setServerError] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
   const [savedName, setSavedName] = useState<string | null>(null);
   // Month names come from the browser in the current language
   const monthFormat = new Intl.DateTimeFormat(i18n.language, {
@@ -105,7 +106,7 @@ const AddPetPage = () => {
 
   const onDataSubmit = async (data: AddPetFormData) => {
     if (shelter === null) return;
-    setServerError(false);
+    setServerError(null);
     setSavedName(null);
     const { ageValue, ageUnit, ...rest } = data;
     try {
@@ -117,13 +118,16 @@ const AddPetPage = () => {
       });
       setSavedName(data.name);
       reset();
-    } catch {
-      setServerError(true);
+    } catch (error) {
+      setServerError(
+        t(isNetworkError(error) ? 'errors.networkError' : 'errors.serverError')
+      );
+      console.error('Error creating pet:', error);
     }
   };
 
   if (shelterState.status === 'loading') {
-    return <p>{t('loading')}</p>;
+    return <p>{t('common.loading')}</p>;
   }
 
   if (shelterState.status === 'error') {
@@ -453,7 +457,7 @@ const AddPetPage = () => {
         </div>
         {serverError && (
           <p className={styles.error} role="alert">
-            {t('errors.serverError')}
+            {serverError}
           </p>
         )}
       </form>

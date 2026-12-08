@@ -646,17 +646,64 @@ describe('AddPetPage', () => {
       });
     });
 
-    test('shows an error and keeps the form when saving fails', async () => {
-      mockCreatePet.mockRejectedValueOnce(new Error('Network error'));
-      renderPage();
+    describe('when saving fails', () => {
+      // The page logs the failure; keep the test output clean
+      beforeEach(() => {
+        jest.spyOn(console, 'error').mockImplementation(() => {});
+      });
 
-      await fillRequiredFields();
-      await submit();
+      afterEach(() => {
+        jest.restoreAllMocks();
+      });
 
-      expect(await screen.findByRole('alert')).toHaveTextContent(
-        'errors.serverError'
-      );
-      expect(getNameInput()).toHaveValue('Murka');
+      test('shows a server error and keeps the form', async () => {
+        mockCreatePet.mockRejectedValueOnce({
+          type: 'server',
+          status: 500,
+          message: 'Server error',
+        });
+        renderPage();
+
+        await fillRequiredFields();
+        await submit();
+
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+          'errors.serverError'
+        );
+        expect(getNameInput()).toHaveValue('Murka');
+      });
+
+      test('shows a network error when there is no connection', async () => {
+        mockCreatePet.mockRejectedValueOnce({
+          type: 'network',
+          message: 'Network error',
+        });
+        renderPage();
+
+        await fillRequiredFields();
+        await submit();
+
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+          'errors.networkError'
+        );
+      });
+
+      test('hides the error after a successful retry', async () => {
+        mockCreatePet.mockRejectedValueOnce({
+          type: 'network',
+          message: 'Network error',
+        });
+        renderPage();
+
+        await fillRequiredFields();
+        await submit();
+        await screen.findByRole('alert');
+        await submit();
+
+        await waitFor(() =>
+          expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+        );
+      });
     });
 
     test('disables the save button while saving', async () => {
@@ -712,7 +759,12 @@ describe('AddPetPage', () => {
     });
 
     test('shows no saved message when saving fails', async () => {
-      mockCreatePet.mockRejectedValueOnce(new Error('Network error'));
+      jest.spyOn(console, 'error').mockImplementation(() => {});
+      mockCreatePet.mockRejectedValueOnce({
+        type: 'server',
+        status: 500,
+        message: 'Server error',
+      });
       renderPage();
 
       await fillRequiredFields();
@@ -720,6 +772,7 @@ describe('AddPetPage', () => {
 
       expect(await screen.findByRole('alert')).toBeInTheDocument();
       expect(screen.getByRole('status')).toBeEmptyDOMElement();
+      jest.restoreAllMocks();
     });
   });
 });
