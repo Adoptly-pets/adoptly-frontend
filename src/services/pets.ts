@@ -17,6 +17,10 @@ export type CreatePetRequest = {
   arrivalMonth?: number;
 };
 
+export type PetResponse = {
+  id: number;
+};
+
 //TODO: Replace with actual API calls when backend is ready
 export const getPetById = async (id: number): Promise<Pet | null> => {
   const pet = (petMock as Pet[]).find(p => p.id === id);
@@ -26,6 +30,10 @@ export const getPetById = async (id: number): Promise<Pet | null> => {
 export const createPet = async (
   shelterId: number,
   request: CreatePetRequest
-): Promise<void> => {
-  await apiClient.post(`/shelters/${shelterId}/pets`, request);
+): Promise<PetResponse> => {
+  const response = await apiClient.post<PetResponse>(
+    `/shelters/${shelterId}/pets`,
+    request
+  );
+  return response.data;
 };

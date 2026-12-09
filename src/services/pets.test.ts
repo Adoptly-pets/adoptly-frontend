@@ -34,6 +34,12 @@ describe('createPet', () => {
     expect(mockedPost).toHaveBeenCalledWith('/shelters/7/pets', request);
   });
 
+  test('returns the created pet', async () => {
+    mockedPost.mockResolvedValue({ data: { id: 12 } });
+
+    await expect(createPet(7, request)).resolves.toEqual({ id: 12 });
+  });
+
   test('propagates the error from the API', async () => {
     mockedPost.mockRejectedValue(apiError);
 
