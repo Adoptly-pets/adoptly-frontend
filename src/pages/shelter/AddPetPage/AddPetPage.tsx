@@ -3,13 +3,14 @@ import { useTranslation } from 'react-i18next';
 import styles from './AddPetPage.module.css';
 import { langLink } from '../../../utils/routing';
 import Button from '../../../components/Button/Button';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { Gender, Species, AgeUnit, Size } from '../../../types/pet';
 import { useEffect, useState } from 'react';
 import { ageToBirthDate } from '../../../utils/ageToBirthDate';
 import { createPet } from '../../../services/pets';
 import { useShelter } from '../../../context/useShelter';
 import { isNetworkError } from '../../../services/api';
+import PetPhotoField from '../../../components/shelter/PetPhotoField/PetPhotoField';
 
 type AddPetFormData = {
   name: string;
@@ -18,6 +19,7 @@ type AddPetFormData = {
   ageValue: number;
   ageUnit: AgeUnit;
   size?: Size;
+  photos: File[];
   description: string;
   isSterilized: boolean;
   breed?: string;
@@ -52,6 +54,7 @@ const AddPetPage = () => {
   );
   const {
     register,
+    control,
     handleSubmit,
     watch,
     reset,
@@ -62,6 +65,7 @@ const AddPetPage = () => {
       name: '',
       species: '',
       gender: '',
+      photos: [],
       description: '',
       ageUnit: 'YEARS',
       isSterilized: false,
@@ -333,6 +337,13 @@ const AddPetPage = () => {
           <input type="checkbox" role="switch" {...register('isSterilized')} />
           {t('shelter.pages.addPet.fields.spayedNeutered')}
         </label>
+        <Controller
+          name="photos"
+          control={control}
+          render={({ field }) => (
+            <PetPhotoField value={field.value} onChange={field.onChange} />
+          )}
+        />
         <div className={styles.petDescription}>
           <label htmlFor="petDescription">
             {t('shelter.pages.addPet.fields.description')}

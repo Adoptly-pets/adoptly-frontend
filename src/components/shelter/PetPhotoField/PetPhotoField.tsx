@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 type PetPhotoFieldProps = {
@@ -7,6 +8,18 @@ type PetPhotoFieldProps = {
 };
 
 const MAX_PHOTOS = 5;
+
+const PhotoThumbnail = (props: { file: File }) => {
+  const [url, setUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    const objectUrl = URL.createObjectURL(props.file);
+    setUrl(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [props.file]);
+
+  return url ? <img src={url} alt={props.file.name} /> : null;
+};
 
 const PetPhotoField = (props: PetPhotoFieldProps) => {
   const { t } = useTranslation();
@@ -37,6 +50,13 @@ const PetPhotoField = (props: PetPhotoFieldProps) => {
         />
         {t('shelter.pages.addPet.photos.dropHint')}
       </label>
+      <ul>
+        {props.value.map(file => (
+          <li key={file.name}>
+            <PhotoThumbnail file={file} />
+          </li>
+        ))}
+      </ul>
       {props.error && <p role="alert">{props.error}</p>}
     </>
   );
