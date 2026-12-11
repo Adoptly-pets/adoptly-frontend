@@ -390,12 +390,14 @@
         "title": "Add pet",
         "backToList": "Back to list",
         "photos": {
-          "dropHint": "Drag photos here or click to choose (JPEG or PNG, up to 5)"
+          "add": "Add photo",
+          "hint": "The first photo is the main one: it is shown in the catalogue. Up to 5 photos, JPEG or PNG, up to 10 MB each. A good photo improves the chances of adoption."
         },
         "noProfile": "To add a pet, first fill in the shelter profile.",
         "goToProfile": "Go to profile",
         "profileUnderReview": "You will be able to add pets once the Adoptly team has reviewed your profile.",
         "fields": {
+          "photos": "Pet photos",
           "name": "Pet name",
           "species": "Species",
           "gender": "Gender",

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import styles from './PetPhotoField.module.css';
 
 type PetPhotoFieldProps = {
   value: File[];
@@ -31,34 +32,52 @@ const PetPhotoField = (props: PetPhotoFieldProps) => {
   };
 
   return (
-    <>
-      <label
-        onDragOver={event => event.preventDefault()}
-        onDrop={event => {
-          event.preventDefault();
-          addFiles(event.dataTransfer.files);
-        }}
-      >
-        <input
-          type="file"
-          multiple
-          accept="image/jpeg,image/png"
-          onChange={event => {
-            addFiles(event.target.files);
-            event.target.value = '';
-          }}
-        />
-        {t('shelter.pages.addPet.photos.dropHint')}
-      </label>
-      <ul>
+    <fieldset
+      className={styles.field}
+      onDragOver={event => event.preventDefault()}
+      onDrop={event => {
+        event.preventDefault();
+        addFiles(event.dataTransfer.files);
+      }}
+    >
+      <legend className={styles.title}>
+        {t('shelter.pages.addPet.fields.photos')}
+        <span className={styles.required}>*</span>
+      </legend>
+      <ul className={styles.grid}>
         {props.value.map(file => (
-          <li key={file.name}>
+          <li key={file.name} className={styles.item}>
             <PhotoThumbnail file={file} />
           </li>
         ))}
+        {props.value.length < MAX_PHOTOS && (
+          <li>
+            <label className={styles.addTile}>
+              <input
+                type="file"
+                className={styles.input}
+                multiple
+                accept="image/jpeg,image/png"
+                onChange={event => {
+                  addFiles(event.target.files);
+                  event.target.value = '';
+                }}
+              />
+              <span className={styles.plus} aria-hidden="true">
+                +
+              </span>
+              {t('shelter.pages.addPet.photos.add')}
+            </label>
+          </li>
+        )}
       </ul>
-      {props.error && <p role="alert">{props.error}</p>}
-    </>
+      <p className={styles.hint}>{t('shelter.pages.addPet.photos.hint')}</p>
+      {props.error && (
+        <p className={styles.error} role="alert">
+          {props.error}
+        </p>
+      )}
+    </fieldset>
   );
 };
 
