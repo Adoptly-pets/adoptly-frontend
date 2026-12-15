@@ -10,6 +10,10 @@ type PetPhotoFieldProps = {
 
 const MAX_PHOTOS = 5;
 
+const isSameFile = (file1: File, file2: File) => {
+  return file1.name === file2.name && file1.lastModified === file2.lastModified;
+};
+
 const PhotoThumbnail = (props: { file: File }) => {
   const [url, setUrl] = useState<string | null>(null);
 
@@ -27,8 +31,12 @@ const PetPhotoField = (props: PetPhotoFieldProps) => {
 
   const addFiles = (list: FileList | null) => {
     if (!list) return;
+    const newFiles = Array.from(list).filter(
+      file => !props.value.some(existingFile => isSameFile(existingFile, file))
+    );
+
     const free = MAX_PHOTOS - props.value.length;
-    props.onChange([...props.value, ...Array.from(list).slice(0, free)]);
+    props.onChange([...props.value, ...newFiles.slice(0, free)]);
   };
 
   return (
@@ -46,7 +54,7 @@ const PetPhotoField = (props: PetPhotoFieldProps) => {
       </legend>
       <ul className={styles.grid}>
         {props.value.map((file, index) => (
-          <li key={file.name} className={styles.item}>
+          <li key={`${file.name}-${file.lastModified}`} className={styles.item}>
             <PhotoThumbnail file={file} />
             <button
               type="button"
