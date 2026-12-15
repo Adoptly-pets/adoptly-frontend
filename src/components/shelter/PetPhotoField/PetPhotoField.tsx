@@ -45,9 +45,21 @@ const PetPhotoField = (props: PetPhotoFieldProps) => {
         <span className={styles.required}>*</span>
       </legend>
       <ul className={styles.grid}>
-        {props.value.map(file => (
+        {props.value.map((file, index) => (
           <li key={file.name} className={styles.item}>
             <PhotoThumbnail file={file} />
+            <button
+              type="button"
+              className={styles.remove}
+              aria-label={t('shelter.pages.addPet.photos.remove', {
+                name: file.name,
+              })}
+              onClick={() =>
+                props.onChange(props.value.filter((_, i) => i !== index))
+              }
+            >
+              ×
+            </button>
           </li>
         ))}
         {props.value.length < MAX_PHOTOS && (
