@@ -29,7 +29,16 @@ const ERRORS = [
   'shelter.pages.addPet.errors.genderRequired',
   'shelter.pages.addPet.errors.ageRequired',
   'shelter.pages.addPet.errors.descriptionRequired',
+  'shelter.pages.addPet.errors.photosRequired',
 ];
+
+const PHOTOS_ERROR = 'shelter.pages.addPet.errors.photosRequired';
+
+const addPhoto = () =>
+  userEvent.upload(
+    screen.getByLabelText(/shelter\.pages\.addPet\.photos\.add/),
+    new File(['photo'], 'murka.png', { type: 'image/png' })
+  );
 
 const getNameInput = () =>
   screen.getByLabelText(/shelter\.pages\.addPet\.fields\.name/);
@@ -80,6 +89,7 @@ const fillRequiredFields = async () => {
   );
   await userEvent.type(getAgeInput(), '3');
   await userEvent.type(getDescription(), 'Calm cat');
+  await addPhoto();
 };
 
 const getArrivalMonth = () =>
@@ -106,6 +116,9 @@ describe('AddPetPage', () => {
       },
       setShelter: jest.fn(),
     });
+    // jsdom has no object URLs; the photo preview needs one
+    URL.createObjectURL = jest.fn(() => 'blob:preview');
+    URL.revokeObjectURL = jest.fn();
   });
 
   describe('without a shelter to add the pet to', () => {
@@ -254,6 +267,7 @@ describe('AddPetPage', () => {
       );
       await userEvent.type(getAgeInput(), '2');
       await userEvent.type(getDescription(), 'Friendly dog');
+      await addPhoto();
       await submit();
 
       for (const error of [...ERRORS, SIZE_ERROR]) {
@@ -387,6 +401,44 @@ describe('AddPetPage', () => {
     });
   });
 
+  describe('photos', () => {
+    // Every required field except the photo
+    const fillAllButPhoto = async () => {
+      await userEvent.type(getNameInput(), 'Murka');
+      await selectSpecies('CAT');
+      await userEvent.click(
+        screen.getByRole('radio', {
+          name: 'shelter.pages.addPet.options.gender.FEMALE',
+        })
+      );
+      await userEvent.type(getAgeInput(), '3');
+      await userEvent.type(getDescription(), 'Calm cat');
+    };
+
+    test('submit without a photo shows an error and saves nothing', async () => {
+      renderPage();
+      await fillAllButPhoto();
+
+      await submit();
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(PHOTOS_ERROR);
+      expect(mockCreatePet).not.toHaveBeenCalled();
+    });
+
+    test('adding a photo clears the error', async () => {
+      renderPage();
+      await fillAllButPhoto();
+      await submit();
+      expect(await screen.findByText(PHOTOS_ERROR)).toBeInTheDocument();
+
+      await addPhoto();
+
+      await waitFor(() =>
+        expect(screen.queryByText(PHOTOS_ERROR)).not.toBeInTheDocument()
+      );
+    });
+  });
+
   describe('size', () => {
     test('is hidden until Dog is selected', async () => {
       renderPage();
@@ -433,6 +485,7 @@ describe('AddPetPage', () => {
       );
       await userEvent.type(getAgeInput(), '3');
       await userEvent.type(getDescription(), 'Calm cat');
+      await addPhoto();
       await submit();
 
       expect(querySizeSelect()).not.toBeInTheDocument();
@@ -740,6 +793,7 @@ describe('AddPetPage', () => {
       await waitFor(() => expect(getNameInput()).toHaveFocus());
       expect(screen.getByRole('status')).toHaveTextContent(SAVED);
       expect(getNameInput()).toHaveValue('');
+      expect(screen.queryByAltText('murka.png')).not.toBeInTheDocument();
     });
 
     test('hides the saved message after 5 seconds', async () => {

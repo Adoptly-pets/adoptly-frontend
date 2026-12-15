@@ -436,6 +436,7 @@
           "ageYearsRange": "Enter an age from 1 to 30 years",
           "ageMonthsRange": "Enter an age from 0 to 11 months",
           "sizeRequired": "Select the dog's size",
+          "photosRequired": "Add at least one photo",
           "arrivalIncomplete": "Select both the month and the year",
           "arrivalFuture": "The date can't be in the future",
           "shelterLoadError": "Couldn't load the shelter details. Please reload the page."

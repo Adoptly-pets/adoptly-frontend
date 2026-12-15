@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Ref, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import styles from './PetPhotoField.module.css';
 
@@ -6,6 +6,7 @@ type PetPhotoFieldProps = {
   value: File[];
   onChange: (files: File[]) => void;
   error?: string;
+  inputRef?: Ref<HTMLInputElement>;
 };
 
 const MAX_PHOTOS = 5;
@@ -79,6 +80,7 @@ const PetPhotoField = (props: PetPhotoFieldProps) => {
           <li>
             <label className={styles.addTile}>
               <input
+                ref={props.inputRef}
                 type="file"
                 className={styles.input}
                 multiple

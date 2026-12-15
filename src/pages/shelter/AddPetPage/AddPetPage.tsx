@@ -340,8 +340,18 @@ const AddPetPage = () => {
         <Controller
           name="photos"
           control={control}
+          rules={{
+            validate: photos =>
+              photos.length > 0 ||
+              t('shelter.pages.addPet.errors.photosRequired'),
+          }}
           render={({ field }) => (
-            <PetPhotoField value={field.value} onChange={field.onChange} />
+            <PetPhotoField
+              value={field.value}
+              inputRef={field.ref}
+              onChange={field.onChange}
+              error={errors.photos?.message}
+            />
           )}
         />
         <div className={styles.petDescription}>
