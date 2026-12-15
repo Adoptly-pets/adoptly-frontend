@@ -56,6 +56,11 @@ const PetPhotoField = (props: PetPhotoFieldProps) => {
         {props.value.map((file, index) => (
           <li key={`${file.name}-${file.lastModified}`} className={styles.item}>
             <PhotoThumbnail file={file} />
+            {index === 0 && (
+              <span className={styles.mainBadge}>
+                {t('shelter.pages.addPet.photos.main')}
+              </span>
+            )}
             <button
               type="button"
               className={styles.remove}

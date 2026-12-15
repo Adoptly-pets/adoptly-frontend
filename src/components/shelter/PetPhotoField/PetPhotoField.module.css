@@ -38,6 +38,18 @@
   object-fit: cover;
 }
 
+.mainBadge {
+  position: absolute;
+  bottom: 4px;
+  left: 4px;
+  padding: 2px 8px;
+  border-radius: var(--radius-md);
+  background-color: var(--btn-action-bg);
+  color: white;
+  font-size: 12px;
+  font-weight: 600;
+}
+
 .remove {
   position: absolute;
   top: 4px;

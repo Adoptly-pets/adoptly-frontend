@@ -391,6 +391,7 @@
         "backToList": "Back to list",
         "photos": {
           "add": "Add photo",
+          "main": "Main",
           "remove": "Remove photo {{name}}",
           "hint": "The first photo is the main one: it is shown in the catalogue. Up to 5 photos, JPEG or PNG, up to 10 MB each. A good photo improves the chances of adoption."
         },
