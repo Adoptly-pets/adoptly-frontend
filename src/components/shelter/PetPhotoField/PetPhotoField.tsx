@@ -9,10 +9,32 @@ type PetPhotoFieldProps = {
   inputRef?: Ref<HTMLInputElement>;
 };
 
+type RejectReason =
+  | 'maxPhotos'
+  | 'maxFileSize'
+  | 'invalidFileType'
+  | 'duplicateFile';
+
+type Rejection = { name: string; reason: RejectReason };
+
 const MAX_PHOTOS = 5;
+const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
+const ALLOWED_FILE_TYPES = ['image/jpeg', 'image/png'];
 
 const isSameFile = (file1: File, file2: File) => {
   return file1.name === file2.name && file1.lastModified === file2.lastModified;
+};
+
+const getRejectionReason = (
+  file: File,
+  existingFiles: File[]
+): RejectReason | null => {
+  if (ALLOWED_FILE_TYPES.includes(file.type) === false)
+    return 'invalidFileType';
+  if (file.size > MAX_FILE_SIZE) return 'maxFileSize';
+  if (existingFiles.some(existingFile => isSameFile(existingFile, file)))
+    return 'duplicateFile';
+  return null;
 };
 
 const PhotoThumbnail = (props: { file: File }) => {
@@ -29,15 +51,30 @@ const PhotoThumbnail = (props: { file: File }) => {
 
 const PetPhotoField = (props: PetPhotoFieldProps) => {
   const { t } = useTranslation();
+  const [rejected, setRejected] = useState<Rejection[]>([]);
 
   const addFiles = (list: FileList | null) => {
     if (!list) return;
-    const newFiles = Array.from(list).filter(
-      file => !props.value.some(existingFile => isSameFile(existingFile, file))
-    );
 
-    const free = MAX_PHOTOS - props.value.length;
-    props.onChange([...props.value, ...newFiles.slice(0, free)]);
+    const acceptedFiles: File[] = [];
+    const rejectedFiles: Rejection[] = [];
+
+    for (const file of Array.from(list)) {
+      const reason = getRejectionReason(file, props.value);
+      if (reason) {
+        rejectedFiles.push({ name: file.name, reason });
+      } else if (props.value.length + acceptedFiles.length >= MAX_PHOTOS) {
+        rejectedFiles.push({ name: file.name, reason: 'maxPhotos' });
+      } else {
+        acceptedFiles.push(file);
+      }
+    }
+
+    setRejected(rejectedFiles);
+
+    if (acceptedFiles.length > 0) {
+      props.onChange([...props.value, ...acceptedFiles]);
+    }
   };
 
   return (
@@ -68,9 +105,10 @@ const PetPhotoField = (props: PetPhotoFieldProps) => {
               aria-label={t('shelter.pages.addPet.photos.remove', {
                 name: file.name,
               })}
-              onClick={() =>
-                props.onChange(props.value.filter((_, i) => i !== index))
-              }
+              onClick={() => {
+                setRejected([]);
+                props.onChange(props.value.filter((_, i) => i !== index));
+              }}
             >
               ×
             </button>
@@ -99,6 +137,17 @@ const PetPhotoField = (props: PetPhotoFieldProps) => {
         )}
       </ul>
       <p className={styles.hint}>{t('shelter.pages.addPet.photos.hint')}</p>
+      {rejected.length > 0 && (
+        <ul className={styles.error} role="alert">
+          {rejected.map((rejection, index) => (
+            <li key={index}>
+              {t(`shelter.pages.addPet.photos.rejected.${rejection.reason}`, {
+                name: rejection.name,
+              })}
+            </li>
+          ))}
+        </ul>
+      )}
       {props.error && (
         <p className={styles.error} role="alert">
           {props.error}

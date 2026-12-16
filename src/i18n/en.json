@@ -393,6 +393,12 @@
           "add": "Add photo",
           "main": "Main",
           "remove": "Remove photo {{name}}",
+          "rejected": {
+            "invalidFileType": "{{name}}: only JPEG and PNG are supported",
+            "maxFileSize": "{{name}}: the file is larger than 10 MB",
+            "duplicateFile": "{{name}} is already added",
+            "maxPhotos": "{{name}}: you can add up to 5 photos"
+          },
           "hint": "The first photo is the main one: it is shown in the catalogue. Up to 5 photos, JPEG or PNG, up to 10 MB each. A good photo improves the chances of adoption."
         },
         "noProfile": "To add a pet, first fill in the shelter profile.",
