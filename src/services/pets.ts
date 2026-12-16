@@ -37,3 +37,28 @@ export const createPet = async (
   );
   return response.data;
 };
+
+export const uploadPetPhotos = async (
+  shelterId: number,
+  petId: number,
+  files: File[]
+): Promise<void> => {
+  const formData = new FormData();
+  files.forEach(file => formData.append('files', file));
+  await apiClient.post(
+    `/shelters/${shelterId}/pets/${petId}/images`,
+    formData,
+    {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    }
+  );
+};
+
+export const deletePet = async (
+  shelterId: number,
+  petId: number
+): Promise<void> => {
+  await apiClient.delete(`/shelters/${shelterId}/pets/${petId}`);
+};
