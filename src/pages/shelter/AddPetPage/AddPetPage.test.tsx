@@ -2,12 +2,16 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import AddPetPage from './AddPetPage';
-import { createPet } from '../../../services/pets';
+import { createPet, deletePet, uploadPetPhotos } from '../../../services/pets';
 import { useShelter, type ShelterState } from '../../../context/useShelter';
 import type { ShelterResponse } from '../../../services/shelter';
 
 jest.mock('../../../services/pets');
 const mockCreatePet = createPet as jest.MockedFunction<typeof createPet>;
+const mockUploadPetPhotos = uploadPetPhotos as jest.MockedFunction<
+  typeof uploadPetPhotos
+>;
+const mockDeletePet = deletePet as jest.MockedFunction<typeof deletePet>;
 
 jest.mock('../../../context/useShelter');
 const mockedUseShelter = useShelter as jest.MockedFunction<typeof useShelter>;
@@ -107,7 +111,10 @@ const ARRIVAL_FUTURE = 'shelter.pages.addPet.errors.arrivalFuture';
 
 describe('AddPetPage', () => {
   beforeEach(() => {
-    mockCreatePet.mockClear();
+    mockCreatePet.mockReset();
+    mockCreatePet.mockResolvedValue({ id: 12 });
+    mockUploadPetPhotos.mockReset();
+    mockDeletePet.mockReset();
     // Only the id and status are read from the shelter
     mockedUseShelter.mockReturnValue({
       shelterState: {
@@ -726,6 +733,46 @@ describe('AddPetPage', () => {
         expect(getNameInput()).toHaveValue('Murka');
       });
 
+      test('deletes the pet and keeps the form when photos fail to upload', async () => {
+        mockUploadPetPhotos.mockRejectedValueOnce({
+          type: 'server',
+          status: 413,
+          message: 'Payload too large',
+        });
+        renderPage();
+
+        await fillRequiredFields();
+        await submit();
+
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+          'errors.serverError'
+        );
+        expect(mockDeletePet).toHaveBeenCalledWith(7, 12);
+        expect(getNameInput()).toHaveValue('Murka');
+        expect(screen.getByAltText('murka.png')).toBeInTheDocument();
+        expect(screen.getByRole('status')).toBeEmptyDOMElement();
+      });
+
+      test('shows the error when deleting the pet also fails', async () => {
+        mockUploadPetPhotos.mockRejectedValueOnce({
+          type: 'network',
+          message: 'Network error',
+        });
+        mockDeletePet.mockRejectedValueOnce({
+          type: 'network',
+          message: 'Network error',
+        });
+        renderPage();
+
+        await fillRequiredFields();
+        await submit();
+
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+          'errors.networkError'
+        );
+        expect(mockDeletePet).toHaveBeenCalledWith(7, 12);
+      });
+
       test('shows a network error when there is no connection', async () => {
         mockCreatePet.mockRejectedValueOnce({
           type: 'network',
@@ -757,6 +804,28 @@ describe('AddPetPage', () => {
           expect(screen.queryByRole('alert')).not.toBeInTheDocument()
         );
       });
+    });
+
+    test('uploads the form photos to the created pet', async () => {
+      renderPage();
+
+      await fillRequiredFields();
+      await submit();
+
+      await waitFor(() => expect(mockUploadPetPhotos).toHaveBeenCalled());
+      const [shelterId, petId, photos] = mockUploadPetPhotos.mock.calls[0];
+      expect(shelterId).toBe(7);
+      expect(petId).toBe(12);
+      expect(photos.map(photo => photo.name)).toEqual(['murka.png']);
+    });
+
+    test('does not send the photos with the pet data', async () => {
+      renderPage();
+
+      await fillRequiredFields();
+      await submit();
+
+      expect(mockCreatePet.mock.calls[0][1]).not.toHaveProperty('photos');
     });
 
     test('disables the save button while saving', async () => {

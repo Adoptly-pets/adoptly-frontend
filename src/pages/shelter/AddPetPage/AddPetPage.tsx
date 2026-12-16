@@ -7,7 +7,12 @@ import { useForm, Controller } from 'react-hook-form';
 import { Gender, Species, AgeUnit, Size } from '../../../types/pet';
 import { useEffect, useState } from 'react';
 import { ageToBirthDate } from '../../../utils/ageToBirthDate';
-import { createPet } from '../../../services/pets';
+import {
+  createPet,
+  deletePet,
+  PetResponse,
+  uploadPetPhotos,
+} from '../../../services/pets';
 import { useShelter } from '../../../context/useShelter';
 import { isNetworkError } from '../../../services/api';
 import PetPhotoField from '../../../components/shelter/PetPhotoField/PetPhotoField';
@@ -112,22 +117,45 @@ const AddPetPage = () => {
     if (shelter === null) return;
     setServerError(null);
     setSavedName(null);
-    const { ageValue, ageUnit, ...rest } = data;
+
+    const { ageValue, ageUnit, photos, ...rest } = data;
+    const showError = (error: unknown) =>
+      setServerError(
+        t(isNetworkError(error) ? 'errors.networkError' : 'errors.serverError')
+      );
+
+    let pet: PetResponse;
     try {
-      await createPet(shelter.id, {
+      pet = await createPet(shelter.id, {
         ...rest,
         species: rest.species as Species,
         gender: rest.gender as Gender,
         ...ageToBirthDate(ageValue, ageUnit),
       });
-      setSavedName(data.name);
-      reset();
     } catch (error) {
-      setServerError(
-        t(isNetworkError(error) ? 'errors.networkError' : 'errors.serverError')
-      );
+      showError(error);
       console.error('Error creating pet:', error);
+      return;
     }
+
+    try {
+      await uploadPetPhotos(shelter.id, pet.id, photos);
+    } catch (error) {
+      showError(error);
+      console.error('Error uploading pet photos:', error);
+
+      try {
+        await deletePet(shelter.id, pet.id);
+      } catch (deleteError) {
+        console.error(
+          'Error deleting pet after photo upload failure:',
+          deleteError
+        );
+      }
+      return;
+    }
+    setSavedName(data.name);
+    reset();
   };
 
   if (shelterState.status === 'loading') {
