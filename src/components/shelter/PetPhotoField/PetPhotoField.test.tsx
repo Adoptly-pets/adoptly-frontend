@@ -161,6 +161,33 @@ describe('PetPhotoField', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
+  test('clearing the photos from outside clears the messages', () => {
+    const { rerender } = render(
+      <PetPhotoField value={[photo('a.jpg')]} onChange={jest.fn()} />
+    );
+    dropFiles([photo('b.gif', 'image/gif')]);
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+
+    // Like the form reset after saving
+    rerender(<PetPhotoField value={[]} onChange={jest.fn()} />);
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  test('marks the input as invalid when there is an error', () => {
+    render(
+      <PetPhotoField value={[]} onChange={jest.fn()} error="Add a photo" />
+    );
+
+    expect(getAddInput()).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  test('the input is valid when there is no error', () => {
+    render(<Harness />);
+
+    expect(getAddInput()).toHaveAttribute('aria-invalid', 'false');
+  });
+
   test('removing a photo does not submit the form', async () => {
     const onSubmit = jest.fn(event => event.preventDefault());
     render(

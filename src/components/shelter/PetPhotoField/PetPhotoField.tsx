@@ -53,6 +53,11 @@ const PetPhotoField = (props: PetPhotoFieldProps) => {
   const { t } = useTranslation();
   const [rejected, setRejected] = useState<Rejection[]>([]);
 
+  // The form was reset after saving: drop messages about the previous files
+  useEffect(() => {
+    if (props.value.length === 0) setRejected([]);
+  }, [props.value]);
+
   const addFiles = (list: FileList | null) => {
     if (!list) return;
 
@@ -123,6 +128,7 @@ const PetPhotoField = (props: PetPhotoFieldProps) => {
                 className={styles.input}
                 multiple
                 accept="image/jpeg,image/png"
+                aria-invalid={!!props.error}
                 onChange={event => {
                   addFiles(event.target.files);
                   event.target.value = '';
