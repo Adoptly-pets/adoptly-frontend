@@ -432,6 +432,7 @@
         "counter": "Characters left: {{count}}",
         "submit": "Save card",
         "saved": "Card “{{name}}” saved",
+        "savedWithoutPhotos": "Card “{{name}}” is saved without photos, so it isn't shown in the catalogue yet. You can add photos later on the pet's page.",
         "errors": {
           "nameRequired": "Enter the pet's name",
           "nameTooShort": "The name must be at least 2 characters",

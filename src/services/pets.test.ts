@@ -1,22 +1,13 @@
-import {
-  createPet,
-  deletePet,
-  uploadPetPhotos,
-  type CreatePetRequest,
-} from './pets';
+import { createPet, uploadPetPhotos, type CreatePetRequest } from './pets';
 import { apiClient } from './api';
 
 jest.mock('./api', () => ({
   apiClient: {
     post: jest.fn(),
-    delete: jest.fn(),
   },
 }));
 
 const mockedPost = apiClient.post as jest.MockedFunction<typeof apiClient.post>;
-const mockedDelete = apiClient.delete as jest.MockedFunction<
-  typeof apiClient.delete
->;
 
 const request: CreatePetRequest = {
   name: 'Murka',
@@ -87,19 +78,5 @@ describe('uploadPetPhotos', () => {
     const formData = mockedPost.mock.calls[0][1] as FormData;
     const sent = formData.getAll('files') as File[];
     expect(sent.map(file => file.name)).toEqual(['a.jpg', 'b.png']);
-  });
-});
-
-describe('deletePet', () => {
-  beforeEach(() => {
-    mockedDelete.mockReset();
-  });
-
-  test('deletes the pet from its shelter', async () => {
-    mockedDelete.mockResolvedValue({ data: null });
-
-    await deletePet(7, 12);
-
-    expect(mockedDelete).toHaveBeenCalledWith('/shelters/7/pets/12');
   });
 });

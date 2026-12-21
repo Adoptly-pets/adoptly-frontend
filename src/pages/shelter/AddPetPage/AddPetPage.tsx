@@ -9,7 +9,6 @@ import { useEffect, useState } from 'react';
 import { ageToBirthDate } from '../../../utils/ageToBirthDate';
 import {
   createPet,
-  deletePet,
   PetResponse,
   uploadPetPhotos,
 } from '../../../services/pets';
@@ -48,6 +47,9 @@ const AddPetPage = () => {
     shelterState.status === 'success' ? shelterState.shelter : null;
   const [serverError, setServerError] = useState<string | null>(null);
   const [savedName, setSavedName] = useState<string | null>(null);
+  const [savedWithoutPhotosName, setSavedWithoutPhotosName] = useState<
+    string | null
+  >(null);
   // Month names come from the browser in the current language
   const monthFormat = new Intl.DateTimeFormat(i18n.language, {
     month: 'long',
@@ -117,6 +119,7 @@ const AddPetPage = () => {
     if (shelter === null) return;
     setServerError(null);
     setSavedName(null);
+    setSavedWithoutPhotosName(null);
 
     const { ageValue, ageUnit, photos, ...rest } = data;
     const showError = (error: unknown) =>
@@ -141,17 +144,10 @@ const AddPetPage = () => {
     try {
       await uploadPetPhotos(shelter.id, pet.id, photos);
     } catch (error) {
-      showError(error);
+      // The pet is already saved: keep it and let the shelter add photos later
       console.error('Error uploading pet photos:', error);
-
-      try {
-        await deletePet(shelter.id, pet.id);
-      } catch (deleteError) {
-        console.error(
-          'Error deleting pet after photo upload failure:',
-          deleteError
-        );
-      }
+      setSavedWithoutPhotosName(data.name);
+      reset();
       return;
     }
     setSavedName(data.name);
@@ -507,6 +503,13 @@ const AddPetPage = () => {
         {serverError && (
           <p className={styles.error} role="alert">
             {serverError}
+          </p>
+        )}
+        {savedWithoutPhotosName && (
+          <p className={styles.error} role="alert">
+            {t('shelter.pages.addPet.savedWithoutPhotos', {
+              name: savedWithoutPhotosName,
+            })}
           </p>
         )}
       </form>

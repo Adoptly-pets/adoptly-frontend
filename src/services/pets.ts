@@ -55,10 +55,3 @@ export const uploadPetPhotos = async (
     }
   );
 };
-
-export const deletePet = async (
-  shelterId: number,
-  petId: number
-): Promise<void> => {
-  await apiClient.delete(`/shelters/${shelterId}/pets/${petId}`);
-};
