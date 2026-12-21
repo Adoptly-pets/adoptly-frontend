@@ -71,6 +71,19 @@ describe('PetPhotoField', () => {
     );
   });
 
+  test('adds files with the same name but a different date', () => {
+    render(<Harness />);
+
+    // Phones often give different photos the same name
+    dropFiles([
+      new File(['photo'], 'image.jpg', { type: 'image/jpeg', lastModified: 1 }),
+      new File(['photo'], 'image.jpg', { type: 'image/jpeg', lastModified: 2 }),
+    ]);
+
+    expect(screen.getAllByAltText('image.jpg')).toHaveLength(2);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   test('rejects a file that is not JPEG or PNG', () => {
     render(<Harness />);
 
