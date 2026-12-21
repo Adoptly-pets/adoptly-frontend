@@ -65,7 +65,10 @@ const PetPhotoField = (props: PetPhotoFieldProps) => {
     const rejectedFiles: Rejection[] = [];
 
     for (const file of Array.from(list)) {
-      const reason = getRejectionReason(file, props.value);
+      const reason = getRejectionReason(file, [
+        ...props.value,
+        ...acceptedFiles,
+      ]);
       if (reason) {
         rejectedFiles.push({ name: file.name, reason });
       } else if (props.value.length + acceptedFiles.length >= MAX_PHOTOS) {

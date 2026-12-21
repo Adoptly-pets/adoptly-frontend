@@ -52,6 +52,25 @@ describe('PetPhotoField', () => {
     expect(within(getTile('a.jpg')).getByText(MAIN)).toBeInTheDocument();
   });
 
+  test('shows the hint about the main photo', () => {
+    render(<Harness />);
+
+    expect(
+      screen.getByText('shelter.pages.addPet.photos.hint')
+    ).toBeInTheDocument();
+  });
+
+  test('rejects the same file twice in one drop', () => {
+    render(<Harness />);
+
+    dropFiles([photo('a.jpg'), photo('a.jpg')]);
+
+    expect(screen.getAllByAltText('a.jpg')).toHaveLength(1);
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      `${REJECTED}.duplicateFile:a.jpg`
+    );
+  });
+
   test('rejects a file that is not JPEG or PNG', () => {
     render(<Harness />);
 

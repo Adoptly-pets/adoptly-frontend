@@ -729,6 +729,8 @@ describe('AddPetPage', () => {
           'errors.serverError'
         );
         expect(getNameInput()).toHaveValue('Murka');
+        expect(screen.getByAltText('murka.png')).toBeInTheDocument();
+        expect(mockUploadPetPhotos).not.toHaveBeenCalled();
       });
 
       test('keeps the pet and says it is saved without photos when photos fail to upload', async () => {
@@ -760,7 +762,7 @@ describe('AddPetPage', () => {
         await fillRequiredFields();
         await submit();
         await screen.findByRole('alert');
-        // reset() keeps the old age in the input, so clear it first
+        // user-event still remembers the age typed before reset(), so clear it first
         await userEvent.clear(getAgeInput());
         await fillRequiredFields();
         await submit();

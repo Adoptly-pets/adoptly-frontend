@@ -506,7 +506,7 @@ const AddPetPage = () => {
           </p>
         )}
         {savedWithoutPhotosName && (
-          <p className={styles.error} role="alert">
+          <p className={styles.warning} role="alert">
             {t('shelter.pages.addPet.savedWithoutPhotos', {
               name: savedWithoutPhotosName,
             })}
