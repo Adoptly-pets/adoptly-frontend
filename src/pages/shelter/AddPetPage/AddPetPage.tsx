@@ -3,13 +3,18 @@ import { useTranslation } from 'react-i18next';
 import styles from './AddPetPage.module.css';
 import { langLink } from '../../../utils/routing';
 import Button from '../../../components/Button/Button';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { Gender, Species, AgeUnit, Size } from '../../../types/pet';
 import { useEffect, useState } from 'react';
 import { ageToBirthDate } from '../../../utils/ageToBirthDate';
-import { createPet } from '../../../services/pets';
+import {
+  createPet,
+  PetResponse,
+  uploadPetPhotos,
+} from '../../../services/pets';
 import { useShelter } from '../../../context/useShelter';
 import { isNetworkError } from '../../../services/api';
+import PetPhotoField from '../../../components/shelter/PetPhotoField/PetPhotoField';
 
 type AddPetFormData = {
   name: string;
@@ -18,6 +23,7 @@ type AddPetFormData = {
   ageValue: number;
   ageUnit: AgeUnit;
   size?: Size;
+  photos: File[];
   description: string;
   isSterilized: boolean;
   breed?: string;
@@ -41,6 +47,9 @@ const AddPetPage = () => {
     shelterState.status === 'success' ? shelterState.shelter : null;
   const [serverError, setServerError] = useState<string | null>(null);
   const [savedName, setSavedName] = useState<string | null>(null);
+  const [savedWithoutPhotosName, setSavedWithoutPhotosName] = useState<
+    string | null
+  >(null);
   // Month names come from the browser in the current language
   const monthFormat = new Intl.DateTimeFormat(i18n.language, {
     month: 'long',
@@ -52,6 +61,7 @@ const AddPetPage = () => {
   );
   const {
     register,
+    control,
     handleSubmit,
     watch,
     reset,
@@ -62,6 +72,7 @@ const AddPetPage = () => {
       name: '',
       species: '',
       gender: '',
+      photos: [],
       description: '',
       ageUnit: 'YEARS',
       isSterilized: false,
@@ -108,22 +119,39 @@ const AddPetPage = () => {
     if (shelter === null) return;
     setServerError(null);
     setSavedName(null);
-    const { ageValue, ageUnit, ...rest } = data;
+    setSavedWithoutPhotosName(null);
+
+    const { ageValue, ageUnit, photos, ...rest } = data;
+    const showError = (error: unknown) =>
+      setServerError(
+        t(isNetworkError(error) ? 'errors.networkError' : 'errors.serverError')
+      );
+
+    let pet: PetResponse;
     try {
-      await createPet(shelter.id, {
+      pet = await createPet(shelter.id, {
         ...rest,
         species: rest.species as Species,
         gender: rest.gender as Gender,
         ...ageToBirthDate(ageValue, ageUnit),
       });
-      setSavedName(data.name);
-      reset();
     } catch (error) {
-      setServerError(
-        t(isNetworkError(error) ? 'errors.networkError' : 'errors.serverError')
-      );
+      showError(error);
       console.error('Error creating pet:', error);
+      return;
     }
+
+    try {
+      await uploadPetPhotos(shelter.id, pet.id, photos);
+    } catch (error) {
+      // The pet is already saved: keep it and let the shelter add photos later
+      console.error('Error uploading pet photos:', error);
+      setSavedWithoutPhotosName(data.name);
+      reset();
+      return;
+    }
+    setSavedName(data.name);
+    reset();
   };
 
   if (shelterState.status === 'loading') {
@@ -333,6 +361,23 @@ const AddPetPage = () => {
           <input type="checkbox" role="switch" {...register('isSterilized')} />
           {t('shelter.pages.addPet.fields.spayedNeutered')}
         </label>
+        <Controller
+          name="photos"
+          control={control}
+          rules={{
+            validate: photos =>
+              photos.length > 0 ||
+              t('shelter.pages.addPet.errors.photosRequired'),
+          }}
+          render={({ field }) => (
+            <PetPhotoField
+              value={field.value}
+              inputRef={field.ref}
+              onChange={field.onChange}
+              error={errors.photos?.message}
+            />
+          )}
+        />
         <div className={styles.petDescription}>
           <label htmlFor="petDescription">
             {t('shelter.pages.addPet.fields.description')}
@@ -458,6 +503,13 @@ const AddPetPage = () => {
         {serverError && (
           <p className={styles.error} role="alert">
             {serverError}
+          </p>
+        )}
+        {savedWithoutPhotosName && (
+          <p className={styles.warning} role="alert">
+            {t('shelter.pages.addPet.savedWithoutPhotos', {
+              name: savedWithoutPhotosName,
+            })}
           </p>
         )}
       </form>

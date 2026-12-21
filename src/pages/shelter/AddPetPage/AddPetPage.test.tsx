@@ -2,12 +2,15 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import AddPetPage from './AddPetPage';
-import { createPet } from '../../../services/pets';
+import { createPet, uploadPetPhotos } from '../../../services/pets';
 import { useShelter, type ShelterState } from '../../../context/useShelter';
 import type { ShelterResponse } from '../../../services/shelter';
 
 jest.mock('../../../services/pets');
 const mockCreatePet = createPet as jest.MockedFunction<typeof createPet>;
+const mockUploadPetPhotos = uploadPetPhotos as jest.MockedFunction<
+  typeof uploadPetPhotos
+>;
 
 jest.mock('../../../context/useShelter');
 const mockedUseShelter = useShelter as jest.MockedFunction<typeof useShelter>;
@@ -29,7 +32,16 @@ const ERRORS = [
   'shelter.pages.addPet.errors.genderRequired',
   'shelter.pages.addPet.errors.ageRequired',
   'shelter.pages.addPet.errors.descriptionRequired',
+  'shelter.pages.addPet.errors.photosRequired',
 ];
+
+const PHOTOS_ERROR = 'shelter.pages.addPet.errors.photosRequired';
+
+const addPhoto = () =>
+  userEvent.upload(
+    screen.getByLabelText(/shelter\.pages\.addPet\.photos\.add/),
+    new File(['photo'], 'murka.png', { type: 'image/png' })
+  );
 
 const getNameInput = () =>
   screen.getByLabelText(/shelter\.pages\.addPet\.fields\.name/);
@@ -80,6 +92,7 @@ const fillRequiredFields = async () => {
   );
   await userEvent.type(getAgeInput(), '3');
   await userEvent.type(getDescription(), 'Calm cat');
+  await addPhoto();
 };
 
 const getArrivalMonth = () =>
@@ -97,7 +110,9 @@ const ARRIVAL_FUTURE = 'shelter.pages.addPet.errors.arrivalFuture';
 
 describe('AddPetPage', () => {
   beforeEach(() => {
-    mockCreatePet.mockClear();
+    mockCreatePet.mockReset();
+    mockCreatePet.mockResolvedValue({ id: 12 });
+    mockUploadPetPhotos.mockReset();
     // Only the id and status are read from the shelter
     mockedUseShelter.mockReturnValue({
       shelterState: {
@@ -106,6 +121,9 @@ describe('AddPetPage', () => {
       },
       setShelter: jest.fn(),
     });
+    // jsdom has no object URLs; the photo preview needs one
+    URL.createObjectURL = jest.fn(() => 'blob:preview');
+    URL.revokeObjectURL = jest.fn();
   });
 
   describe('without a shelter to add the pet to', () => {
@@ -254,6 +272,7 @@ describe('AddPetPage', () => {
       );
       await userEvent.type(getAgeInput(), '2');
       await userEvent.type(getDescription(), 'Friendly dog');
+      await addPhoto();
       await submit();
 
       for (const error of [...ERRORS, SIZE_ERROR]) {
@@ -387,6 +406,44 @@ describe('AddPetPage', () => {
     });
   });
 
+  describe('photos', () => {
+    // Every required field except the photo
+    const fillAllButPhoto = async () => {
+      await userEvent.type(getNameInput(), 'Murka');
+      await selectSpecies('CAT');
+      await userEvent.click(
+        screen.getByRole('radio', {
+          name: 'shelter.pages.addPet.options.gender.FEMALE',
+        })
+      );
+      await userEvent.type(getAgeInput(), '3');
+      await userEvent.type(getDescription(), 'Calm cat');
+    };
+
+    test('submit without a photo shows an error and saves nothing', async () => {
+      renderPage();
+      await fillAllButPhoto();
+
+      await submit();
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(PHOTOS_ERROR);
+      expect(mockCreatePet).not.toHaveBeenCalled();
+    });
+
+    test('adding a photo clears the error', async () => {
+      renderPage();
+      await fillAllButPhoto();
+      await submit();
+      expect(await screen.findByText(PHOTOS_ERROR)).toBeInTheDocument();
+
+      await addPhoto();
+
+      await waitFor(() =>
+        expect(screen.queryByText(PHOTOS_ERROR)).not.toBeInTheDocument()
+      );
+    });
+  });
+
   describe('size', () => {
     test('is hidden until Dog is selected', async () => {
       renderPage();
@@ -433,6 +490,7 @@ describe('AddPetPage', () => {
       );
       await userEvent.type(getAgeInput(), '3');
       await userEvent.type(getDescription(), 'Calm cat');
+      await addPhoto();
       await submit();
 
       expect(querySizeSelect()).not.toBeInTheDocument();
@@ -671,6 +729,48 @@ describe('AddPetPage', () => {
           'errors.serverError'
         );
         expect(getNameInput()).toHaveValue('Murka');
+        expect(screen.getByAltText('murka.png')).toBeInTheDocument();
+        expect(mockUploadPetPhotos).not.toHaveBeenCalled();
+      });
+
+      test('keeps the pet and says it is saved without photos when photos fail to upload', async () => {
+        mockUploadPetPhotos.mockRejectedValueOnce({
+          type: 'server',
+          status: 413,
+          message: 'Payload too large',
+        });
+        renderPage();
+
+        await fillRequiredFields();
+        await submit();
+
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+          'shelter.pages.addPet.savedWithoutPhotos:Murka'
+        );
+        expect(getNameInput()).toHaveValue('');
+        expect(screen.queryByAltText('murka.png')).not.toBeInTheDocument();
+        expect(screen.getByRole('status')).toBeEmptyDOMElement();
+      });
+
+      test('hides the saved without photos message on the next save', async () => {
+        mockUploadPetPhotos.mockRejectedValueOnce({
+          type: 'network',
+          message: 'Network error',
+        });
+        renderPage();
+
+        await fillRequiredFields();
+        await submit();
+        await screen.findByRole('alert');
+        // user-event still remembers the age typed before reset(), so clear it first
+        await userEvent.clear(getAgeInput());
+        await fillRequiredFields();
+        await submit();
+
+        await waitFor(() =>
+          expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+        );
+        expect(mockCreatePet).toHaveBeenCalledTimes(2);
       });
 
       test('shows a network error when there is no connection', async () => {
@@ -704,6 +804,28 @@ describe('AddPetPage', () => {
           expect(screen.queryByRole('alert')).not.toBeInTheDocument()
         );
       });
+    });
+
+    test('uploads the form photos to the created pet', async () => {
+      renderPage();
+
+      await fillRequiredFields();
+      await submit();
+
+      await waitFor(() => expect(mockUploadPetPhotos).toHaveBeenCalled());
+      const [shelterId, petId, photos] = mockUploadPetPhotos.mock.calls[0];
+      expect(shelterId).toBe(7);
+      expect(petId).toBe(12);
+      expect(photos.map(photo => photo.name)).toEqual(['murka.png']);
+    });
+
+    test('does not send the photos with the pet data', async () => {
+      renderPage();
+
+      await fillRequiredFields();
+      await submit();
+
+      expect(mockCreatePet.mock.calls[0][1]).not.toHaveProperty('photos');
     });
 
     test('disables the save button while saving', async () => {
@@ -740,6 +862,7 @@ describe('AddPetPage', () => {
       await waitFor(() => expect(getNameInput()).toHaveFocus());
       expect(screen.getByRole('status')).toHaveTextContent(SAVED);
       expect(getNameInput()).toHaveValue('');
+      expect(screen.queryByAltText('murka.png')).not.toBeInTheDocument();
     });
 
     test('hides the saved message after 5 seconds', async () => {

@@ -133,6 +133,11 @@
   font-size: 12px;
 }
 
+.warning {
+  color: var(--color-warning);
+  font-size: 12px;
+}
+
 .success {
   position: fixed;
   top: 140px;

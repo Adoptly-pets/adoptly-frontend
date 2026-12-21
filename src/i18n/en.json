@@ -389,10 +389,23 @@
       "addPet": {
         "title": "Add pet",
         "backToList": "Back to list",
+        "photos": {
+          "add": "Add photo",
+          "main": "Main",
+          "remove": "Remove photo {{name}}",
+          "rejected": {
+            "invalidFileType": "{{name}}: only JPEG and PNG are supported",
+            "maxFileSize": "{{name}}: the file is larger than 10 MB",
+            "duplicateFile": "{{name}} is already added",
+            "maxPhotos": "{{name}}: you can add up to 5 photos"
+          },
+          "hint": "The first photo is the main one: it is shown in the catalogue. Up to 5 photos, JPEG or PNG, up to 10 MB each. A good photo improves the chances of adoption."
+        },
         "noProfile": "To add a pet, first fill in the shelter profile.",
         "goToProfile": "Go to profile",
         "profileUnderReview": "You will be able to add pets once the Adoptly team has reviewed your profile.",
         "fields": {
+          "photos": "Pet photos",
           "name": "Pet name",
           "species": "Species",
           "gender": "Gender",
@@ -419,6 +432,7 @@
         "counter": "Characters left: {{count}}",
         "submit": "Save card",
         "saved": "Card “{{name}}” saved",
+        "savedWithoutPhotos": "Card “{{name}}” is saved without photos, so it isn't shown in the catalogue yet. You can add photos later on the pet's page.",
         "errors": {
           "nameRequired": "Enter the pet's name",
           "nameTooShort": "The name must be at least 2 characters",
@@ -429,6 +443,7 @@
           "ageYearsRange": "Enter an age from 1 to 30 years",
           "ageMonthsRange": "Enter an age from 0 to 11 months",
           "sizeRequired": "Select the dog's size",
+          "photosRequired": "Add at least one photo",
           "arrivalIncomplete": "Select both the month and the year",
           "arrivalFuture": "The date can't be in the future",
           "shelterLoadError": "Couldn't load the shelter details. Please reload the page."
